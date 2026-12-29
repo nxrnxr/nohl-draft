@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>EHM draft player list</title>
+<title>NOHL Draft Player List</title>
 <meta name="description" content="Scouting list for our EHM draft class: attributes, scout reports and who has been drafted.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap">
@@ -31,7 +31,7 @@ header{background:var(--navy);color:#fff;border-bottom:4px solid var(--red);padd
 header p{color:#cfd5f5}
 </style>
 <header>
-  <div><h1>EHM draft player list</h1><p id="label">Loading players</p></div>
+  <div><h1>NOHL Draft Player List</h1><p id="label">Loading players</p><p id="scan" hidden></p></div>
 </header>
 <style>
 main{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -200,7 +200,7 @@ function finder() {      // finds the player named in some words: either name or
 function readDrafted(text) {
   const out = new Map(), bad = [], find = finder(); let no = 0;
   for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
-    const line = raw.trim(); if (!line || line.startsWith("//") || /^https?:/i.test(line)) continue;
+    const line = raw.trim(); if (!line || line.startsWith("//") || /^(https?|scanned\s*):/i.test(line)) continue;
     const w = words(line), hit = find(w.map(plain), out);
     const lead = /^#?\d+\b/.test(line) && !(hit && hit.at === 0); no = lead ? +w[0] : no + 1;
     if (!hit || out.has(hit.p.id)) { bad.push(line + (hit ? " (already drafted)" : "")); continue; }
@@ -258,6 +258,8 @@ async function getDrafted() {
     const a = sheetText ? readSheet(sheetText) : {out:new Map(), bad:[], odd:[]}, b = readDrafted(typed), bad = [...a.bad, ...b.bad];
     drafted = new Map([...b.out, ...a.out]);      // the sheet wins where both list a player
     const warn = [note, bad.length ? `Picks not matched to a player: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? `; and ${bad.length - 5} more` : ""}.` : "", a.odd.length ? `Rank and name disagree, so the rank was used: ${a.odd.slice(0, 5).join("; ")}.` : ""].filter(Boolean).join(" ");
+    const scan = typed.match(/^\s*scanned\s*:\s*(.+?)\s*$/im)?.[1];      // the "Scanned: 17th April 2071" line
+    $("#scan").hidden = !scan; $("#scan").textContent = scan ? `Attributes last scanned ${scan}` : "";
     $("#warn").hidden = !warn; $("#warn").textContent = warn;
     draw(); if ($("#card").open) card(open); if ($("#versus").open) compare();
   } catch {}      // offline for a moment: the next check tries again
