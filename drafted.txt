@@ -1,3 +1,5 @@
-// One line per pick, in draft order: team, then player.
+// Picks come from your Google Sheet. Paste its "Publish to web" link (CSV) on the line below.
+https://docs.google.com/spreadsheets/d/e/2PACX-1vTNEYzo4xqqa88z5TfHr9L5nvhsVx467sY_48o-mYv-MQysYN14likfPHkqt72k-AgiEM-tj67165sg/pub?gid=0&single=true&output=csv
+// You can also type picks here, one per line: team, then player. For example:
 // TOR Broda, Ryland
-// Lines starting with // are ignored. Add your picks below.
+// Lines starting with // are ignored.
