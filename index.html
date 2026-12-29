@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EHM draft player list</title>
+<meta name="description" content="Scouting list for our EHM draft class: attributes, scout reports and who has been drafted.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#141b2b,#e8edf4);--soft:light-dark(#566176,#9eabbd);
+--rule:light-dark(#d6dbe5,#2b3543);--hover:light-dark(#eef1f8,#1b2430);--link:light-dark(#1c3f9e,#86b2ff);--navy:#1a2060;--red:#d3293a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.05}h2{font-size:24px;line-height:1.15}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input{min-height:44px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);padding:0 14px}
+button{cursor:pointer}button:hover:not(:disabled){background:var(--hover)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}button.main:hover{background:#28308a}
+button.link{border:0;background:none;padding:0;min-height:36px;color:var(--link);font-weight:600;text-align:left}button.link:hover{text-decoration:underline;background:none}
+button.small{min-height:34px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--link);outline-offset:1px}
+.soft{color:var(--soft)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--red);padding:16px max(20px,2vw) 0;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end}
+header>div{flex:1 1 230px;padding-bottom:14px}header p{color:#cfd5f5}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;border-radius:5px 5px 0 0;color:#fff;font-weight:600}nav button:hover{background:#ffffff22!important}
+nav button[aria-current]{background:var(--bg)!important;color:var(--ink)}
+</style>
+<header>
+  <div><h1>EHM draft player list</h1><p id="label">Loading players</p></div>
+  <nav aria-label="Views"><button id="tab-players" aria-current="page">Players</button><button id="tab-mine">My list</button></nav>
+</header>
+<style>
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(20px,2vw)}
+#q{flex:0 1 260px}
+#pool{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--rule)}
+table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:15px}
+th,td{white-space:nowrap;border-bottom:1px solid var(--rule);text-align:left;padding:3px 9px}
+thead{position:sticky;top:0;z-index:2}th{background:var(--bg);padding:0}
+th button{border:0;border-radius:0;width:100%;min-height:38px;padding:0 9px;font-weight:600;text-align:left}
+.n,.n button{text-align:right;font-variant-numeric:tabular-nums}
+.names th{border-bottom:2px solid var(--navy)}.names .act{padding:0 9px;font-weight:600}
+.groups th{padding:6px 9px 2px;border:0}.groups span{position:sticky;left:200px}
+th.gs,td.gs{border-left:2px solid var(--rule)}
+tbody tr:hover td{background:var(--hover)}
+.stick .names th:nth-child(2),.stick td:nth-child(2){position:sticky;left:0;background:var(--bg)}
+.names th:nth-child(1),td:nth-child(1){padding-left:max(20px,2vw)}
+.gone td{color:var(--soft)}li.gone .who button{text-decoration:line-through;color:var(--soft)}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px}.check input{min-height:0;width:18px;height:18px;margin:0}
+#warn{padding:0 max(20px,2vw) 12px;font-size:15px}
+.empty{padding:40px 20px;text-align:center;color:var(--soft)}
+#mine{overflow:auto;padding:20px max(20px,2vw) 40px}
+ol{list-style:none;margin:14px 0 0;padding:0;max-width:760px;border-top:1px solid var(--rule)}
+li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+li .no{width:28px;font-weight:700;font-variant-numeric:tabular-nums}li .who{flex:1 1 200px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+@media(max-width:600px){header{padding-top:12px}h1{font-size:25px}header>div{padding-bottom:4px}#q{flex:1 1 150px}#cnt{width:100%}
+.names th:nth-child(2),td:nth-child(2){max-width:40vw;white-space:normal}.groups span{left:43vw}}
+</style>
+<main>
+  <section id="players" style="display:contents">
+    <div class="tools"><input type="search" id="q" placeholder="Search by name" aria-label="Search by name"><select id="pos" aria-label="Position"></select><label class="check" id="allbox" hidden><input type="checkbox" id="all">Show drafted</label><span class="soft" id="cnt" role="status"></span></div>
+    <p id="warn" class="soft" hidden></p>
+    <div id="pool"></div>
+  </section>
+  <section id="mine" hidden></section>
+</main>
+<style>
+dialog{border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:0;width:min(980px,calc(100vw - 20px));max-height:92dvh}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080c1acc}
+.in{overflow:auto;padding:22px}.in>*+*{margin-top:16px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;border-top:1px solid var(--rule)}.foot .gap{flex:1}
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-items:start}
+.sheet h3{color:var(--link);padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.sheet div div,.attrs div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);font-size:15px;padding-left:8px}
+.sheet b{width:40px;padding:2px 0;text-align:center;color:#fff;background:#1a6a22;font-variant-numeric:tabular-nums}
+.sheet b.mid{background:#84561a}.sheet b.low{background:#7a1a20}
+.attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
+.report{white-space:pre-wrap;max-width:70ch}
+textarea{width:100%;border:1px solid var(--rule);border-radius:5px;background:var(--bg);padding:10px;font:14px/1.45 ui-monospace,Consolas,monospace}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:5px;max-width:90vw;z-index:9}#toast:empty{display:none}
+</style>
+<dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><button id="cadd"></button><button id="cx">Close</button></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const keep = {get(k, d) { try { return JSON.parse(localStorage.getItem("ehmlist." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("ehmlist." + k, JSON.stringify(v)); return true; } catch { return false; } }};
+let drafted = new Map(), draftText = null, className = "";
+let P = [], cols = [], posCol, roleCol, shown = [], open = null, view = "players";
+let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
+let mine = keep.get("mine", []);      // names, so a list survives an update to the player file
+
+/* ---------- attributes, in the game's order ---------- */
+const FULL = {Acc:"Acceleration", Agi:"Agility", Bal:"Balance", Spd:"Speed", Sta:"Stamina", Str:"Strength",
+  Agg:"Aggression", Ant:"Anticipation", Bra:"Bravery", Cre:"Creativity", Det:"Determination", Fla:"Flair", Inf:"Influence", Tea:"Teamwork", Wor:"Work Rate",
+  Che:"Checking", Fac:"Faceoffs", Hit:"Hitting", Pok:"Pokecheck", Pos:"Positioning", Def:"Deflections", Dek:"Deking", Off:"Off The Puck", Pas:"Passing", Sla:"Slapshot", Sti:"Stickhandling", Wri:"Wristshot",
+  Blk:"Blocker", Glo:"Glove", Reb:"Rebounds", Rec:"Recovery", Ref:"Reflexes"};
+const GROUPS = [["Technical", "Blk Che Def Dek Fac Glo Hit Off Pas Pok Pos Reb Rec Ref Sla Sti Wri"], ["Mental", "Agg Ant Bra Cre Det Fla Inf Tea Wor"], ["Physical", "Acc Agi Bal Spd Sta Str"]].map(([n, k]) => [n, k.split(" ")]);
+
+/* ---------- reading a file ---------- */
+function cells(text, d) {
+  const rows = [[]]; let c = "", q = false, start = true;
+  for (let i = 0; i < text.length; i++) {
+    const x = text[i];
+    if (q) { if (x !== '"') c += x; else if (text[i + 1] === '"') { c += x; i++; } else q = false; }
+    else if (x === '"' && start) { q = true; start = false; }
+    else if (x === d) { rows.at(-1).push(c); c = ""; start = true; }
+    else if (x === "\n" || x === "\r") { if (x === "\r" && text[i + 1] === "\n") i++; rows.at(-1).push(c); rows.push([]); c = ""; start = true; }
+    else { c += x; start = false; }
+  }
+  rows.at(-1).push(c);
+  return rows.filter(r => r.some(v => v.trim()));
+}
+function parse(text) {
+  text = text.replace(/^\uFEFF/, "").replace(/^[\r\n]+|[\r\n]+$/g, "");
+  const top = text.split("\n", 2).join(""), d = ["\t", ";", ","].map(c => [top.split(c).length, c]).sort((a, b) => b[0] - a[0])[0][1];
+  const rows = cells(text, d), clean = s => s.trim().replace(/\s+/g, " ");
+  if (rows.length < 2) throw Error("That needs a heading row and at least one player.");
+  const find = (r, names) => { const low = r.map(c => clean(c).toLowerCase()); for (const n of names) if (low.includes(n)) return low.indexOf(n); return -1; };
+  const NAME = ["name", "player", "player name", "playername", "full name"], FIRST = ["first name", "firstname", "first"], LAST = ["last name", "lastname", "last", "surname"];
+  const head = r => find(r, NAME) >= 0 || (find(r, FIRST) >= 0 && find(r, LAST) >= 0);
+  const at = head(rows[0]) ? 0 : head(rows[1]) ? 1 : -1;
+  if (at < 0) throw Error("There's no Name column. The headings found were: " + (rows[0].map(clean).filter(Boolean).slice(0, 10).join(", ") || "none") + ".");
+  const H = rows[at], G = at ? rows[0] : [], ni = find(H, NAME), fi = find(H, FIRST), li = find(H, LAST), pi = find(H, ["position", "positions", "pos"]);
+  const ri = find(H, ["rank", "#", "ranking", "draft rank", "draft ranking", "rk", "no", "no.", "overall rank"]), skip = ni >= 0 ? [ri, ni] : [ri, fi, li];
+  const out = [];
+  for (const raw of rows.slice(at + 1)) {
+    const r = raw.map(c => c.trim()), name = ni >= 0 ? r[ni] : `${r[fi] ?? ""} ${r[li] ?? ""}`.trim();
+    if (!name) continue;
+    const goalie = pi >= 0 && /^(g|gk|goalie|goaltender)$/i.test(r[pi] ?? ""), data = {}, m = ri >= 0 && (r[ri] ?? "").match(/\d+(\.\d+)?/);
+    r.forEach((v, i) => {
+      if (skip.includes(i) || v === "") return;
+      const h = (goalie && clean(G[i] ?? "")) || clean(H[i] ?? "") || `Column ${i + 1}`;
+      let k = h, n = 1;
+      while (Object.hasOwn(data, k) && data[k] !== v) k = `${h} (${++n})`;
+      data[k] = v;
+    });
+    out.push({rank: m ? +m[0] : null, name, data});
+  }
+  if (!out.length) throw Error("No players were found under the headings.");
+  if (out.some(p => p.rank === null)) out.forEach((p, i) => p.rank = i + 1);
+  return out.map((p, i) => ({...p, id: i}));
+}
+
+/* ---------- what the columns are ---------- */
+const posOf = p => posCol ? p.data[posCol] ?? "" : "", natural = p => posOf(p).split(/[\s,/]+/)[0].toUpperCase();   // first listed is the natural position
+const isG = p => /^(G|GK|GOALIE|GOALTENDER)$/.test(natural(p));
+const inPos = (p, g) => !g || (g === "#G" ? isG(p) : g === "#F" ? /^(C|LW|RW|F)$/.test(natural(p)) : g === "#D" ? /^(LD|RD|D)$/.test(natural(p)) : natural(p) === g);
+const roleOf = p => (roleCol ? p.data[roleCol] ?? "" : "").split(" / ");      // "projection / preferred role"
+const full = c => c.num ? FULL[c.key] || c.key : c.key, quiet = c => /^(scout|check)$/i.test(c.key);
+function use(players, label) {
+  P = players;
+  const seen = new Map();
+  for (const p of P) for (const [k, v] of Object.entries(p.data)) {
+    const c = seen.get(k) || {key:k, num:true, long:false};
+    if (!/^-?\d+(\.\d+)?$/.test(v)) c.num = false;
+    if (v.length > 40) c.long = true;
+    seen.set(k, c);
+  }
+  cols = [...seen.values()];
+  posCol = (cols.find(c => /^positions?$/i.test(c.key)) || cols.find(c => /^pos$/i.test(c.key) && !c.num))?.key;
+  roleCol = cols.find(c => /^projected/i.test(c.key))?.key;
+  for (const c of cols) { c.s = P.some(p => !isG(p) && p.data[c.key]); c.g = P.some(p => isG(p) && p.data[c.key]); }
+  className = label;
+  const opts = [["", "All positions"], ["#F", "Forwards"], ["#D", "Defensemen"], ["#G", "Goalies"]].filter(([v]) => !v || P.some(p => inPos(p, v)))
+    .concat([...new Set(P.map(natural))].filter(x => x && !/^(G|GK|GOALIE|GOALTENDER|D|F)$/.test(x)).sort().map(x => [x, x]));
+  if (!opts.some(o => o[0] === f.pos)) f.pos = "";
+  $("#pos").innerHTML = opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
+  $("#pos").value = f.pos; $("#pos").hidden = opts.length < 2; $("#q").value = f.q; $("#all").checked = !!f.all;
+  draw();
+}
+
+/* ---------- drafted.txt: one pick a line, team then player ---------- */
+const plain = w => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ø/g, "o").replace(/ł/g, "l").replace(/æ/g, "ae").replace(/ß/g, "ss");
+const words = t => t.normalize("NFC").match(/[\p{L}\p{N}]+/gu) || [];
+function readDrafted(text) {
+  const out = new Map(), bad = []; let no = 0;
+  const people = P.map(p => { const [last, first] = p.name.includes(",") ? p.name.split(",") : [p.name.split(" ").slice(1).join(" "), p.name.split(" ")[0]];
+    const l = words(last).map(plain), f = words(first || "").map(plain); return {p, last:l, forms:[[...l, ...f], [...f, ...l]]}; });
+  const spot = (w, seq) => { if (seq.length) for (let i = 0; i + seq.length <= w.length; i++) if (seq.every((x, k) => x === w[i + k])) return i; return -1; };
+  for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || line.startsWith("//")) continue;
+    const w = words(line), n = w.map(plain); let hit = null;
+    for (const q of people) for (const seq of q.forms) { const at = spot(n, seq); if (at >= 0 && (!hit || seq.length > hit.len || (seq.length === hit.len && out.has(hit.p.id) && !out.has(q.p.id)))) hit = {p:q.p, at, len:seq.length}; }
+    if (!hit) {       // a last name alone is enough when only one player has it
+      const c = people.map(q => ({p:q.p, at:spot(n, q.last), len:q.last.length})).filter(q => q.at >= 0);
+      if (c.length === 1) hit = c[0];
+    }
+    const lead = /^#?\d+\b/.test(line) && !(hit && hit.at === 0); no = lead ? +w[0] : no + 1;
+    if (!hit || out.has(hit.p.id)) { bad.push(line + (hit ? " (already drafted)" : "")); continue; }
+    out.set(hit.p.id, {no, team:w.filter((_, i) => (i || !lead) && (i < hit.at || i >= hit.at + hit.len)).join(" ")});
+  }
+  return {out, bad};
+}
+const tag = p => { const d = drafted.get(p.id); return d ? `#${d.no}${d.team ? " " + d.team : ""}` : ""; };
+async function getDrafted() {
+  try {
+    const r = await fetch("drafted.txt?t=" + Math.floor(Date.now() / 60000), {cache:"no-store"});
+    if (!r.ok && r.status !== 404) return;
+    const t = r.ok ? await r.text() : ""; if (t === draftText) return;
+    draftText = t; const {out, bad} = readDrafted(t); drafted = out;
+    $("#warn").hidden = !bad.length; $("#warn").textContent = bad.length ? `Not matched to a player in drafted.txt: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? `; and ${bad.length - 5} more` : ""}` : "";
+    draw(); if ($("#card").open) card(open);
+  } catch {}      // offline for a moment: the next check tries again
+}
+
+/* ---------- the list ---------- */
+const picked = () => mine.map(n => P.find(p => p.name === n)).filter(Boolean);
+function draw() {
+  $("#label").textContent = `${className}, ${P.length} players${drafted.size ? `, ${drafted.size} drafted` : ""}`; $("#allbox").hidden = !drafted.size;
+  $("#tab-mine").textContent = `My list${picked().length ? ` (${picked().length})` : ""}`;
+  for (const [t, v] of [["players", "players"], ["mine", "mine"]]) view === v ? $("#tab-" + t).setAttribute("aria-current", "page") : $("#tab-" + t).removeAttribute("aria-current");
+  $("#players").style.display = view === "players" ? "contents" : "none"; $("#mine").hidden = view !== "mine";
+  view === "mine" ? drawMine() : drawPool();
+}
+function drawPool() {
+  const all = cols.filter(c => !c.long && !quiet(c) && (f.pos === "#G" ? c.g : f.pos ? c.s : c.s || c.g));
+  const groups = all.filter(c => c.num && FULL[c.key]).length > 5 ? GROUPS.map(([n, ks]) => [n, ks.map(k => all.find(c => c.num && c.key === k)).filter(Boolean)]) : [];
+  // with everyone listed, attributes only goalies have get a group of their own
+  if (groups.length && !f.pos && P.some(p => !isG(p))) { const t = groups[0]; groups.splice(1, 0, ["Goalie", t[1].filter(c => !c.s)]); t[1] = t[1].filter(c => c.s); }
+  for (let i = groups.length; i--;) if (!groups[i][1].length) groups.splice(i, 1);
+  const attrs = groups.flatMap(g => g[1]), starts = new Set(groups.map(g => g[1][0].key)), show = [...all.filter(c => !attrs.includes(c)), ...attrs];
+  if (roleCol) show.splice(show.findIndex(c => c.key === posCol) + 1, 0, {key:"#role"});
+  if (!/^#(rank|name)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
+  const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
+  const num = sort.key === "#rank" || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), have = new Set(mine);
+  shown = P.filter(p => (f.all || !drafted.has(p.id)) && (!q || p.name.toLowerCase().includes(q)) && inPos(p, f.pos)).sort((a, b) => {
+    const x = val(a, sort.key), y = val(b, sort.key);
+    return x === "" || y === "" ? (x === "") - (y === "") || a.rank - b.rank : (num ? x - y : String(x).localeCompare(String(y))) * sort.dir || a.rank - b.rank;
+  });
+  $("#cnt").textContent = `${shown.length} ${drafted.size && !f.all ? "available" : "shown"}`;
+  const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${starts.has(k) ? " gs" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
+  const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
+  box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + 3}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
+    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th>${show.map(c => c.key === "#role" ? th(c.key, "Preferred role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
+    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button></td><td>${drafted.has(p.id) ? esc(tag(p)) : `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>`}</td>` +
+      show.map(c => `<td class="${c.num ? "n" : ""}${starts.has(c.key) ? " gs" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
+    `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
+  box.scrollLeft = x; box.scrollTop = y;
+}
+$("#pool").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.sort) { const k = b.dataset.sort; sort = sort.key === k ? {key:k, dir:-sort.dir} : {key:k, dir:"num" in b.dataset && k !== "#rank" ? -1 : 1}; keep.set("sort", sort); drawPool(); }
+  else if (b.dataset.show) card(+b.dataset.show);
+  else toggle(P[+b.dataset.add]);
+};
+$("#q").oninput = e => { f.q = e.target.value; keep.set("filter", f); $("#pool").scrollTop = 0; drawPool(); };
+$("#all").onchange = e => { f.all = e.target.checked; keep.set("filter", f); drawPool(); };
+$("#pos").onchange = e => { f.pos = e.target.value; keep.set("filter", f); $("#pool").scrollTop = 0; drawPool(); };
+
+/* ---------- my list ---------- */
+let tt;
+const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 4000); };
+const save = () => { if (!keep.set("mine", mine)) toast("This browser won't save your list, so copy it before you leave."); };
+function toggle(p) {
+  const had = mine.includes(p.name);
+  mine = had ? mine.filter(n => n !== p.name) : [...mine, p.name];
+  toast(had ? `${p.name} was removed from your list.` : `${p.name} is number ${picked().length} on your list.`);
+  save(); draw();
+}
+function drawMine() {
+  const L = picked(), away = mine.length - L.length;
+  $("#mine").innerHTML = `<h2>My list</h2><p class="soft" style="margin-top:6px">Saved in this browser only.${away ? ` ${away} name${away === 1 ? " on it isn't" : "s on it aren't"} in this draft class.` : ""}</p>` + (L.length ? `
+    <div class="row"><button class="main" data-copy>Copy list</button><button data-clear>Clear list</button></div>
+    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span></span>
+      ${[["Top", 0, i], ["↑", i - 1, i, "up"], ["↓", i + 1, i < L.length - 1, "down"]].map(([t, to, on, w]) => `<button class="small" data-from="${i}" data-to="${to}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w || "to top"}">${t}</button>`).join("")}<button class="small" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join("")}</ol>`
+    : `<p style="margin-top:18px">Your list is empty. Press Add next to a player to start it.</p>`);
+}
+$("#mine").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset, L = picked();
+  if (d.show) card(+d.show, L);
+  else if (d.del) toggle(P[+d.del]);
+  else if (d.to) { const a = L.map(p => p.name); a.splice(+d.to, 0, a.splice(+d.from, 1)[0]); mine = [...a, ...mine.filter(n => !a.includes(n))]; save(); draw(); }
+  else if ("copy" in d) {
+    const text = L.filter(p => !drafted.has(p.id)).map((p, i) => `${i + 1}. ${p.name}${posOf(p) ? ` (${posOf(p)})` : ""}`).join("\n");
+    try { await navigator.clipboard.writeText(text); toast("List copied."); }
+    catch { b.parentElement.insertAdjacentHTML("afterend", `<textarea rows="8" style="margin-top:14px" aria-label="Your list">${esc(text)}</textarea>`); $("#mine textarea").select(); toast("Copying was blocked. Select the text and copy it."); }
+  } else if ("clear" in d) {
+    if (b.textContent === "Clear list") { b.textContent = `Remove all ${mine.length}?`; return; }
+    mine = []; save(); draw();
+  }
+};
+
+/* ---------- one player ---------- */
+let walk = [];
+function card(id, among) {
+  if (among || !$("#card").open) walk = (among || shown).map(p => p.id);
+  open = id;
+  const p = P[id], v = c => p.data[c.key], at = walk.indexOf(id), [proj, role] = roleOf(p);
+  const have = cols.filter(c => v(c) && c.key !== posCol && c.key !== roleCol && !/^scout$/i.test(c.key)), used = new Set(), sheet = [];
+  if (cols.filter(c => c.num && FULL[c.key]).length > 5) for (const [n, ks] of GROUPS) {
+    const l = ks.map(k => have.find(c => c.num && c.key === k)).filter(Boolean).sort((a, b) => full(a).localeCompare(full(b)));
+    l.forEach(c => used.add(c));
+    if (l.length) sheet.push(`<div><h3>${n}</h3>${l.map(c => `<div><span>${full(c)}</span><b class="${+v(c) <= 6 ? "low" : +v(c) <= 11 ? "mid" : ""}">${esc(v(c))}</b></div>`).join("")}</div>`);
+  }
+  const rest = have.filter(c => !used.has(c)), short = rest.filter(c => c.num || !(c.long || roleCol)), long = rest.filter(c => !short.includes(c));
+  $("#cbody").innerHTML = `<div><h2 id="cname">${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
+    ${proj ? `<p><strong>${esc(proj)}</strong>${role ? `<br>Preferred role: ${esc(role)}` : ""}</p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
+    ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
+    ${long.map(c => `<div><h3>${/^check$/i.test(c.key) ? "Scanner note" : esc(c.key)}</h3><p class="report">${esc(v(c))}</p></div>`).join("")}`;
+  $("#prev").disabled = at < 1; $("#next").disabled = at < 0 || at >= walk.length - 1;
+  $("#cadd").hidden = drafted.has(p.id) && !mine.includes(p.name);
+  $("#cadd").textContent = mine.includes(p.name) ? "Remove from my list" : "Add to my list";
+  if (!$("#card").open) $("#card").showModal();
+  $("#cbody").scrollTop = 0;
+}
+const step = n => { const id = walk[walk.indexOf(open) + n]; if (id !== undefined) card(id); };
+$("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1); $("#cx").onclick = () => $("#card").close();
+$("#card").onkeydown = e => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); };
+$("#cadd").onclick = () => { toggle(P[open]); card(open); };
+
+/* ---------- loading and starting ---------- */
+$("#tab-players").onclick = () => { view = "players"; draw(); };
+$("#tab-mine").onclick = () => { view = "mine"; draw(); };
+(async () => {
+  try {
+    const r = await fetch("players.csv", {cache:"no-cache"}); if (!r.ok) throw Error(r.status);
+    const text = await r.text(), year = text.match(/for the (\d{4}) NHL Entry Draft/)?.[1];
+    use(parse(text), year ? `${year} draft class` : "Draft class");
+    await getDrafted();
+    setInterval(() => document.hidden || getDrafted(), 60000);
+    document.addEventListener("visibilitychange", () => document.hidden || getDrafted());
+  } catch { $("#label").textContent = "Players didn't load"; $("#pool").innerHTML = `<p class="empty">The player list didn't load. Refresh the page to try again.</p>`; }
+})();
+}
+</script>
+</body>
+</html>
