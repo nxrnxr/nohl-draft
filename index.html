@@ -287,7 +287,7 @@ function drawPool() {
   const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${starts.has(k) ? " gs" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
   box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 4 : 3)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
-    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">Compare</th>${extra ? `<th class="act">Drafted</th>` : ""}${show.map(c => c.key === "#role" ? th(c.key, "Preferred role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
+    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">Compare</th>${extra ? `<th class="act">Drafted</th>` : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
     shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button></td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
       show.map(c => `<td class="${c.num ? "n" : ""}${starts.has(c.key) ? " gs" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
@@ -306,13 +306,19 @@ $("#pos").onchange = e => { f.pos = e.target.value; keep.set("filter", f); $("#p
 let tt;
 const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 4000); };
 /* ---------- one player ---------- */
+// the written parts of a scout report; the projected level leads the Player Projection part
+function report(p, list) {
+  const [proj] = roleOf(p), isProj = h => /^player projection$/i.test(h), out = list.filter(c => p.data[c.key]).map(c => [heading(c), p.data[c.key]]);
+  if (proj && !out.some(([h]) => isProj(h))) out.push(["Player Projection", ""]);
+  return out.map(([h, t]) => [h, `${proj && isProj(h) ? `<p>${esc(proj)}</p>` : ""}${t ? `<p class="report">${esc(t)}</p>` : ""}`]);
+}
 const shade = x => +x <= 6 ? "low" : +x <= 11 ? "mid" : +x >= 17 ? "top" : "";
 const heading = c => /^check$/i.test(c.key) ? "Scanner note" : /^general impressions$/i.test(c.key) ? "Full Report" : c.key;
 let walk = [];
 function card(id, among) {
   if (among || !$("#card").open) walk = (among || shown).map(p => p.id);
   open = id;
-  const p = P[id], v = c => p.data[c.key], at = walk.indexOf(id), [proj, role] = roleOf(p);
+  const p = P[id], v = c => p.data[c.key], at = walk.indexOf(id), role = roleOf(p)[1];
   const have = cols.filter(c => v(c) && c.key !== posCol && c.key !== roleCol && !/^scout$/i.test(c.key)), used = new Set(), sheet = [];
   if (cols.filter(c => c.num && FULL[c.key]).length > 5) for (const [n, ks] of GROUPS) {
     const l = ks.map(k => have.find(c => c.num && c.key === k)).filter(Boolean).sort((a, b) => full(a).localeCompare(full(b)));
@@ -321,9 +327,9 @@ function card(id, among) {
   }
   const rest = have.filter(c => !used.has(c)), short = rest.filter(c => c.num || !(c.long || roleCol)), long = rest.filter(c => !short.includes(c));
   $("#cbody").innerHTML = `<div><h2 id="cname">${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
-    ${proj ? `<p><strong>${esc(proj)}</strong>${role ? `<br>Preferred role: ${esc(role)}` : ""}</p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
+    ${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
     ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
-    ${long.map(c => `<div><h3>${esc(heading(c))}</h3><p class="report">${esc(v(c))}</p></div>`).join("")}`;
+    ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}`;
   $("#prev").disabled = at < 1; $("#next").disabled = at < 0 || at >= walk.length - 1;
   if (!$("#card").open) $("#card").showModal();
   $("#cbody").scrollTop = 0;
@@ -359,11 +365,11 @@ function compare(top) {
   }).join("");
   const everyone = [...P].sort((a, b) => a.rank - b.rank), other = cols.filter(c => !used.has(c) && c.key !== posCol && c.key !== roleCol && !/^scout$/i.test(c.key));
   $("#vbody").innerHTML = `<h2 id="vname">Compare players</h2>
-    <div class="two">${two.map((p, i) => { const [proj, role] = roleOf(p); return `<div><select id="v${i}" aria-label="Player ${i + 1}">${everyone.map(q => `<option value="${q.id}"${q === p ? " selected" : ""}>${esc(q.name)}${posOf(q) ? ` (${esc(posOf(q))})` : ""}, rank ${esc(q.rank)}</option>`).join("")}</select>
-      <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${proj ? `<p><strong>${esc(proj)}</strong></p>` : ""}${role ? `<p>${esc(role)}</p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}</div>`; }).join("")}</div>
+    <div class="two">${two.map((p, i) => { const role = roleOf(p)[1]; return `<div><select id="v${i}" aria-label="Player ${i + 1}">${everyone.map(q => `<option value="${q.id}"${q === p ? " selected" : ""}>${esc(q.name)}${posOf(q) ? ` (${esc(posOf(q))})` : ""}, rank ${esc(q.rank)}</option>`).join("")}</select>
+      <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}</div>`; }).join("")}</div>
     ${isG(two[0]) !== isG(two[1]) ? `<p class="soft">Goalies and skaters have different technical attributes. A dash means it doesn't apply.</p>` : ""}
     <div class="versus">${parts}</div>
-    <div class="two">${two.map(p => `<div>${other.filter(c => v(p, c)).map((c, i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(heading(c))}</h3><p class="report">${esc(v(p, c))}</p>`).join("")}</div>`).join("")}</div>`;
+    <div class="two">${two.map(p => `<div>${report(p, other).map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>`;
   for (const i of [0, 1]) $("#v" + i).onchange = e => {
     const id = +e.target.value; if (pair[1 - i] === id) pair.reverse(); else pair[i] = id;      // picking the other player swaps the sides
     drawPair(); drawPool(); compare(); $("#v" + i).focus();
