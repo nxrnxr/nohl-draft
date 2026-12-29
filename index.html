@@ -27,11 +27,15 @@ button.small{min-height:34px;padding:0 10px;font-size:14px}
 </head>
 <body>
 <style>
-header{background:var(--navy);color:#fff;border-bottom:4px solid var(--red);padding:16px max(20px,2vw) 14px}
-header p{color:#cfd5f5}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--red);padding:16px max(20px,2vw) 0;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end}
+header>div{flex:1 1 230px;padding-bottom:14px}header p{color:#cfd5f5}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;border-radius:5px 5px 0 0;color:#fff;font-weight:600}nav button:hover{background:#ffffff22!important}
+nav button[aria-current]{background:var(--bg)!important;color:var(--ink)}
 </style>
 <header>
   <div><h1>NOHL Draft Player List</h1><p id="label">Loading players</p><p id="scan" hidden></p></div>
+  <nav aria-label="Views"><button id="tab-players" aria-current="page">Players</button><button id="tab-mine">My list</button></nav>
 </header>
 <style>
 main{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -55,7 +59,13 @@ tbody tr:hover td{background:var(--hover)}
 button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}button[aria-pressed=true]:hover{background:#28308a!important}
 #pair{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
 .empty{padding:40px 20px;text-align:center;color:var(--soft)}
-@media(max-width:600px){header{padding-top:12px}h1{font-size:25px}#q{flex:1 1 150px}#cnt{width:100%}
+#mine{overflow:auto;padding:20px max(20px,2vw) 40px}
+ol{list-style:none;margin:14px 0 0;padding:0;max-width:760px;border-top:1px solid var(--rule)}
+li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+li .no{width:28px;font-weight:700;font-variant-numeric:tabular-nums}li .who{flex:1 1 200px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+li.gone .who button{text-decoration:line-through;color:var(--soft)}
+@media(max-width:600px){header{padding-top:12px}h1{font-size:25px}header>div{padding-bottom:4px}li .who{flex-basis:calc(100% - 40px)}#q{flex:1 1 150px}#cnt{width:100%}
 .names th:nth-child(2),td:nth-child(2){max-width:40vw;white-space:normal}.groups span{left:43vw}}
 </style>
 <main>
@@ -64,12 +74,13 @@ button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:
     <p id="warn" class="soft" hidden></p>
     <div id="pool"></div>
   </section>
+  <section id="mine" hidden></section>
 </main>
 <style>
 dialog{border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:0;width:min(980px,calc(100vw - 20px));max-height:92dvh}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080c1acc}
 .in{overflow:auto;padding:22px}.in>*+*{margin-top:16px}
-.foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;border-top:1px solid var(--rule)}.foot .gap{flex:1}
+.foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:12px 22px;border-top:1px solid var(--rule)}.foot .gap{flex:1}
 .sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-items:start}
 .sheet h3{color:var(--link);padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .sheet div div,.attrs div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);font-size:15px;padding-left:8px}
@@ -78,6 +89,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080
 b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{background:#14871c!important}
 .attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
 .report{white-space:pre-wrap;max-width:70ch}
+.spot{font-size:14px;min-height:34px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.lst{display:grid;justify-items:center;gap:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}.two select{width:100%;font-weight:600;padding:0 8px;margin-bottom:6px}.two h3{margin-top:14px}
 .versus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 28px;align-items:start}
 .versus h3{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
@@ -85,10 +97,15 @@ b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{back
 .versus div div{display:grid;grid-template-columns:38px 30px 1fr 30px 38px;align-items:center;text-align:center;border-bottom:1px solid var(--rule);font-size:15px}
 .versus b{padding:2px 0;color:#fff;background:#14435d;font-variant-numeric:tabular-nums}
 .versus em{font-style:normal;font-weight:700}.versus i{font-style:normal;color:var(--soft)}
+textarea{width:100%;border:1px solid var(--rule);border-radius:5px;background:var(--bg);padding:10px;font:14px/1.45 ui-monospace,Consolas,monospace}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:5px;max-width:90vw;z-index:9}#toast:empty{display:none}
 </style>
-<dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><button id="cadd">Compare</button><button id="cx">Close</button></div></dialog>
+<dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><div class="lst"><button id="clist"></button><div class="soft spot" id="cspot"></div></div><button id="cadd">Compare</button><button id="cx">Close</button></div></dialog>
 <dialog id="versus" aria-labelledby="vname"><div class="in" id="vbody"></div><div class="foot"><span class="gap"></span><button id="vx">Close</button></div></dialog>
+<dialog id="paste" aria-labelledby="pname" style="width:min(520px,calc(100vw - 20px))"><div class="in"><h2 id="pname">Paste a list</h2>
+  <p>Paste the rank numbers you copied before, one per line. Lines with player names work too.</p>
+  <textarea id="old" rows="9" aria-label="Your old list" placeholder="11&#10;1&#10;3"></textarea><p id="perr" role="alert"></p></div>
+  <div class="foot"><button id="px">Cancel</button><span class="gap"></span><button id="preplace">Replace my list</button><button class="main" id="padd">Add to my list</button></div></dialog>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -97,9 +114,10 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0)
 const keep = {get(k, d) { try { return JSON.parse(localStorage.getItem("ehmlist." + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("ehmlist." + k, JSON.stringify(v)); return true; } catch { return false; } }};
 let drafted = new Map(), draftText = null, sheetText = "", className = "";
-let P = [], cols = [], posCol, roleCol, shown = [], open = null;
+let P = [], cols = [], posCol, roleCol, shown = [], open = null, view = "players";
 let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
 f.all ??= true;      // drafted players are shown until someone unticks the box
+let mine = keep.get("mine", []);      // names, so a list survives an update to the player file
 let pair = [];      // ids of the players being compared
 
 /* ---------- attributes, in the game's order ---------- */
@@ -266,9 +284,24 @@ async function getDrafted() {
 }
 
 /* ---------- the list ---------- */
+const picked = () => mine.map(n => P.find(p => p.name === n)).filter(Boolean);
+function spotOf(p) {      // "Ranked 5 on my list", with buttons to move the player from there
+  const L = picked(), i = L.indexOf(p); if (i < 0) return "";
+  return `<span>Ranked ${i + 1} on my list</span>` + [[-1, "↑", "up", i], [1, "↓", "down", i < L.length - 1]].map(([n, t, w, on]) => `<button class="small" data-shift="${n}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w} my list">${t}</button>`).join("");
+}
+function shift(p, n) {
+  const a = picked().map(q => q.name), i = a.indexOf(p.name), to = i + n; if (i < 0 || to < 0 || to >= a.length) return;
+  a.splice(to, 0, a.splice(i, 1)[0]); mine = [...a, ...mine.filter(x => !a.includes(x))]; save(); draw();
+}
+// redrawing replaces the buttons, so put the focus back, on the other arrow at either end of the list
+const refocus = (box, n) => (box?.querySelector(`[data-shift="${n}"]:not(:disabled)`) || box?.querySelector("[data-shift]:not(:disabled)"))?.focus();
 function draw() {
   $("#label").textContent = `${className}, ${P.length} players${drafted.size ? `, ${drafted.size} drafted` : ""}`; $("#allbox").hidden = !drafted.size;
-  drawPair(); drawPool();
+  $("#tab-mine").textContent = `My list${picked().length ? ` (${picked().length})` : ""}`;
+  for (const t of ["players", "mine"]) view === t ? $("#tab-" + t).setAttribute("aria-current", "page") : $("#tab-" + t).removeAttribute("aria-current");
+  $("#players").style.display = view === "players" ? "contents" : "none"; $("#mine").hidden = view !== "mine";
+  $(".tools").append($("#pair")); drawPair();      // one bar, shown in whichever tab is open
+  if (view === "mine") { drawMine(); $("#mine .row").append($("#pair")); } else drawPool();
 }
 function drawPool() {
   const all = cols.filter(c => !c.long && !quiet(c) && (f.pos === "#G" ? c.g : f.pos ? c.s : c.s || c.g));
@@ -280,7 +313,7 @@ function drawPool() {
   if (roleCol) show.splice(show.findIndex(c => c.key === posCol) + 1, 0, {key:"#role"});
   if (!/^#(rank|name)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
   const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
-  const num = sort.key === "#rank" || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), extra = f.all && drafted.size;
+  const num = sort.key === "#rank" || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), extra = f.all && drafted.size, have = new Set(mine);
   shown = P.filter(p => (f.all || !drafted.has(p.id)) && (!q || p.name.toLowerCase().includes(q)) && inPos(p, f.pos)).sort((a, b) => {
     const x = val(a, sort.key), y = val(b, sort.key);
     return x === "" || y === "" ? (x === "") - (y === "") || a.rank - b.rank : (num ? x - y : String(x).localeCompare(String(y))) * sort.dir || a.rank - b.rank;
@@ -288,9 +321,9 @@ function drawPool() {
   $("#cnt").textContent = `${shown.length} ${drafted.size && !f.all ? "available" : "shown"}`;
   const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${starts.has(k) ? " gs" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
-  box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 4 : 3)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
-    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">Compare</th>${extra ? `<th class="act">Drafted</th>` : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
-    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button></td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
+  box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
+    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? `<th class="act">Drafted</th>` : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
+    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button></td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
       show.map(c => `<td class="${c.num ? "n" : ""}${starts.has(c.key) ? " gs" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
   box.scrollLeft = x; box.scrollTop = y;
@@ -299,6 +332,7 @@ $("#pool").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.sort) { const k = b.dataset.sort; sort = sort.key === k ? {key:k, dir:-sort.dir} : {key:k, dir:"num" in b.dataset && k !== "#rank" ? -1 : 1}; keep.set("sort", sort); drawPool(); }
   else if (b.dataset.show) card(+b.dataset.show);
+  else if (b.dataset.add) toggle(P[+b.dataset.add]);
   else choose(+b.dataset.pair);
 };
 $("#q").oninput = e => { f.q = e.target.value; keep.set("filter", f); $("#pool").scrollTop = 0; drawPool(); };
@@ -306,7 +340,58 @@ $("#all").onchange = e => { f.all = e.target.checked; keep.set("filter", f); dra
 $("#pos").onchange = e => { f.pos = e.target.value; keep.set("filter", f); $("#pool").scrollTop = 0; drawPool(); };
 
 let tt;
-const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 4000); };
+const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 5000); };
+/* ---------- my list ---------- */
+const save = () => { if (!keep.set("mine", mine)) toast("This browser won't save your list, so copy it before you leave."); };
+function toggle(p) {
+  const had = mine.includes(p.name);
+  mine = had ? mine.filter(n => n !== p.name) : [...mine, p.name];
+  toast(had ? `${p.name} was removed from your list.` : `${p.name} is number ${picked().length} on your list.`);
+  save(); draw();
+}
+function drawMine() {
+  const L = picked(), away = mine.length - L.length;
+  $("#mine").innerHTML = `<h2>My list</h2><p class="soft" style="margin-top:6px">Saved in this browser only. Copying gives the rank numbers in this order, without anyone already drafted.${away ? ` ${away} name${away === 1 ? " on it isn't" : "s on it aren't"} in this draft class.` : ""}</p>` + (L.length ? `
+    <div class="row"><button class="main" data-copy>Copy rank numbers</button><button data-paste>Paste a list</button><button data-clear>Clear list</button></div>
+    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span></span>
+      ${[["Top", 0, i], ["↑", i - 1, i, "up"], ["↓", i + 1, i < L.length - 1, "down"]].map(([t, to, on, w]) => `<button class="small" data-from="${i}" data-to="${to}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w || "to top"}">${t}</button>`).join("")}<button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button><button class="small" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join("")}</ol>`
+    : `<p style="margin-top:18px">Your list is empty. Press Add next to a player to start it, or paste a list you copied before.</p><div class="row"><button class="main" data-paste>Paste a list</button></div>`);
+}
+$("#mine").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset, L = picked();
+  if (d.show) card(+d.show, L);
+  else if ("paste" in d) { $("#old").value = $("#perr").textContent = ""; $("#preplace").hidden = !mine.length; $("#paste").showModal(); }
+  else if (d.del) toggle(P[+d.del]);
+  else if (d.pair) choose(+d.pair);
+  else if (d.to) { const a = L.map(p => p.name); a.splice(+d.to, 0, a.splice(+d.from, 1)[0]); mine = [...a, ...mine.filter(n => !a.includes(n))]; save(); draw(); }
+  else if ("copy" in d) {
+    const left = L.filter(p => !drafted.has(p.id)), text = left.map(p => p.rank).join("\n");      // ranks only, one a line, ready to paste down a column
+    if (!text) return toast("Everyone on your list has been drafted.");
+    try { await navigator.clipboard.writeText(text); toast(`${left.length} rank number${left.length === 1 ? "" : "s"} copied.`); }
+    catch { b.parentElement.insertAdjacentHTML("afterend", `<textarea rows="8" style="margin-top:14px" aria-label="Your list">${esc(text)}</textarea>`); $("#mine textarea").select(); toast("Copying was blocked. Select the text and copy it."); }
+  } else if ("clear" in d) {
+    if (b.textContent === "Clear list") { b.textContent = `Remove all ${mine.length}?`; return; }
+    mine = []; save(); draw();
+  }
+};
+
+function readList(text) {      // a line of only numbers holds ranks; any other line is read as a player's name
+  const got = [], bad = [], find = finder();
+  for (const line of text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+    if (/^[\d\s,;.#]+$/.test(line)) for (const n of line.match(/\d+/g) || []) { const p = P.find(q => q.rank === +n); p ? got.push(p.name) : bad.push(n); }
+    else { const p = find(words(line).map(plain), new Map())?.p; p ? got.push(p.name) : bad.push(line); }
+  }
+  return {got:[...new Set(got)], bad};
+}
+function pasteList(replace) {
+  const {got, bad} = readList($("#old").value), fresh = got.filter(n => replace || !mine.includes(n)), dup = got.length - fresh.length;
+  if (!got.length) return $("#perr").textContent = bad.length ? "None of those match a player." : "Paste your list first.";
+  mine = replace ? got : [...mine, ...fresh]; save(); draw(); $("#paste").close();
+  toast([`${fresh.length} player${fresh.length === 1 ? "" : "s"} added`, dup ? `${dup} already on your list` : "", bad.length ? `not found: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? ` and ${bad.length - 5} more` : ""}` : ""].filter(Boolean).join(", ") + ".");
+}
+$("#padd").onclick = () => pasteList(false); $("#preplace").onclick = () => pasteList(true); $("#px").onclick = () => $("#paste").close();
+
 /* ---------- one player ---------- */
 // the written parts of a scout report; the projected level leads the Player Projection part
 function report(p, list) {
@@ -334,19 +419,24 @@ function card(id, among) {
     ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
     ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}`;
   $("#prev").disabled = at < 1; $("#next").disabled = at < 0 || at >= walk.length - 1;
+  $("#cspot").innerHTML = spotOf(p);
+  $("#clist").hidden = drafted.has(p.id) && !mine.includes(p.name);
+  $("#clist").textContent = mine.includes(p.name) ? "Remove from my list" : "Add to my list";
   if (!$("#card").open) $("#card").showModal();
   $("#cbody").scrollTop = 0;
 }
 const step = n => { const id = walk[walk.indexOf(open) + n]; if (id !== undefined) card(id); };
 $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1); $("#cx").onclick = () => $("#card").close();
 $("#card").onkeydown = e => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); };
+$("#cspot").onclick = e => { const b = e.target.closest("[data-shift]"); if (!b) return; const n = +b.dataset.shift, y = $("#cbody").scrollTop; shift(P[open], n); card(open); $("#cbody").scrollTop = y; refocus($("#cspot"), n); };
+$("#clist").onclick = () => { toggle(P[open]); card(open); };
 $("#cadd").onclick = () => { $("#card").close(); if (!pair.includes(open)) choose(open); else if (pair[1] !== undefined) compare(); else toast(`Now choose a player to compare with ${P[open].name}.`); };
 
 /* ---------- comparing two ---------- */
 function choose(id) {      // the first player stays put, so one player can be held against several others
   const had = pair.includes(id);
   pair = had ? pair.filter(x => x !== id) : [...pair.slice(0, 1), id];
-  drawPair(); drawPool();
+  draw();
   if (!had && pair.length === 2) compare(true);
 }
 function drawPair() {
@@ -354,7 +444,7 @@ function drawPair() {
   $("#pair").hidden = !a;
   $("#pair").innerHTML = a ? (b ? `<button class="main" data-open>Compare ${esc(a.name)} and ${esc(b.name)}</button>` : `<span>Choose a player to compare with <strong>${esc(a.name)}</strong></span>`) + `<button data-none>Clear</button>` : "";
 }
-$("#pair").onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("open" in b.dataset) compare(true); else { pair = []; drawPair(); drawPool(); } };
+$("#pair").onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("open" in b.dataset) compare(true); else { pair = []; draw(); } };
 const last = p => p.name.includes(",") ? p.name.split(",")[0] : p.name.split(" ").at(-1);
 function compare(top) {
   const two = pair.map(i => P[i]), v = (p, c) => p.data[c.key] ?? "", wins = [0, 0], used = new Set();
@@ -369,20 +459,24 @@ function compare(top) {
   const everyone = [...P].sort((a, b) => a.rank - b.rank), other = cols.filter(c => !used.has(c) && c.key !== posCol && c.key !== roleCol && !quiet(c));
   $("#vbody").innerHTML = `<h2 id="vname">Compare players</h2>
     <div class="two">${two.map((p, i) => { const role = roleOf(p)[1]; return `<div><select id="v${i}" aria-label="Player ${i + 1}">${everyone.map(q => `<option value="${q.id}"${q === p ? " selected" : ""}>${esc(q.name)}${posOf(q) ? ` (${esc(posOf(q))})` : ""}, rank ${esc(q.rank)}</option>`).join("")}</select>
-      <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}</div>`; }).join("")}</div>
+      <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}${mine.includes(p.name) || !drafted.has(p.id) ? `<button class="small" id="l${i}" style="margin-top:8px">${mine.includes(p.name) ? "Remove from my list" : "Add to my list"}</button><div class="soft spot" id="s${i}">${spotOf(p)}</div>` : ""}</div>`; }).join("")}</div>
     ${isG(two[0]) !== isG(two[1]) ? `<p class="soft">Goalies and skaters have different technical attributes. A dash means it doesn't apply.</p>` : ""}
     <div class="versus">${parts}</div>
     <div class="two">${two.map(p => `<div>${report(p, other).map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>`;
   for (const i of [0, 1]) $("#v" + i).onchange = e => {
     const id = +e.target.value; if (pair[1 - i] === id) pair.reverse(); else pair[i] = id;      // picking the other player swaps the sides
-    drawPair(); drawPool(); compare(); $("#v" + i).focus();
+    draw(); compare(); $("#v" + i).focus();
   };
+  for (const i of [0, 1]) if ($("#l" + i)) $("#l" + i).onclick = () => { toggle(two[i]); compare(); $("#l" + i)?.focus(); };
+  for (const i of [0, 1]) if ($("#s" + i)) $("#s" + i).onclick = e => { const b = e.target.closest("[data-shift]"); if (!b) return; const n = +b.dataset.shift; shift(two[i], n); compare(); refocus($("#s" + i), n); };
   if (!$("#versus").open) $("#versus").showModal();
   if (top) $("#vbody").scrollTop = 0;
 }
 $("#vx").onclick = () => $("#versus").close();
 
 /* ---------- loading and starting ---------- */
+$("#tab-players").onclick = () => { view = "players"; draw(); };
+$("#tab-mine").onclick = () => { view = "mine"; draw(); };
 (async () => {
   try {
     const r = await fetch("players.csv", {cache:"no-cache"}); if (!r.ok) throw Error(r.status);
