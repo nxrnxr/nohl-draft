@@ -73,8 +73,9 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080
 .sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-items:start}
 .sheet h3{color:var(--link);padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .sheet div div,.attrs div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);font-size:15px;padding-left:8px}
-.sheet b{width:40px;padding:2px 0;text-align:center;color:#fff;background:#1a6a22;font-variant-numeric:tabular-nums}
-.sheet b.mid{background:#84561a}.sheet b.low{background:#7a1a20}
+.sheet b{width:40px;padding:2px 0;text-align:center;color:#fff;background:#14435d;font-variant-numeric:tabular-nums}
+/* the game's colours: red to 6, amber 7-11, blue 12-16, green from 17 */
+b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{background:#14871c!important}
 .attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
 .report{white-space:pre-wrap;max-width:70ch}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}.two select{width:100%;font-weight:600;padding:0 8px;margin-bottom:6px}.two h3{margin-top:14px}
@@ -82,7 +83,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080
 .versus h3{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .versus h3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.versus h3 span:nth-child(2){color:var(--link)}.versus h3 span:last-child{text-align:right}
 .versus div div{display:grid;grid-template-columns:38px 30px 1fr 30px 38px;align-items:center;text-align:center;border-bottom:1px solid var(--rule);font-size:15px}
-.versus b{padding:2px 0;color:#fff;background:#1a6a22;font-variant-numeric:tabular-nums}.versus b.mid{background:#84561a}.versus b.low{background:#7a1a20}
+.versus b{padding:2px 0;color:#fff;background:#14435d;font-variant-numeric:tabular-nums}
 .versus em{font-style:normal;font-weight:700}.versus i{font-style:normal;color:var(--soft)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:5px;max-width:90vw;z-index:9}#toast:empty{display:none}
 </style>
@@ -95,7 +96,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const keep = {get(k, d) { try { return JSON.parse(localStorage.getItem("ehmlist." + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("ehmlist." + k, JSON.stringify(v)); return true; } catch { return false; } }};
-let drafted = new Map(), draftText = null, className = "";
+let drafted = new Map(), draftText = null, sheetText = "", className = "";
 let P = [], cols = [], posCol, roleCol, shown = [], open = null;
 let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
 let pair = [];      // ids of the players being compared
@@ -180,36 +181,83 @@ function use(players, label) {
   draw();
 }
 
-/* ---------- drafted.txt: one pick a line, team then player ---------- */
+/* ---------- picks: a Google Sheet linked in drafted.txt, and lines typed there (team, then player) ---------- */
 const plain = w => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ø/g, "o").replace(/ł/g, "l").replace(/æ/g, "ae").replace(/ß/g, "ss");
 const words = t => t.normalize("NFC").match(/[\p{L}\p{N}]+/gu) || [];
-function readDrafted(text) {
-  const out = new Map(), bad = []; let no = 0;
+function finder() {      // finds the player named in some words: either name order, or a last name only one player has
   const people = P.map(p => { const [last, first] = p.name.includes(",") ? p.name.split(",") : [p.name.split(" ").slice(1).join(" "), p.name.split(" ")[0]];
     const l = words(last).map(plain), f = words(first || "").map(plain); return {p, last:l, forms:[[...l, ...f], [...f, ...l]]}; });
   const spot = (w, seq) => { if (seq.length) for (let i = 0; i + seq.length <= w.length; i++) if (seq.every((x, k) => x === w[i + k])) return i; return -1; };
-  for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
-    const line = raw.trim(); if (!line || line.startsWith("//")) continue;
-    const w = words(line), n = w.map(plain); let hit = null;
+  return (n, out) => {
+    let hit = null;
     for (const q of people) for (const seq of q.forms) { const at = spot(n, seq); if (at >= 0 && (!hit || seq.length > hit.len || (seq.length === hit.len && out.has(hit.p.id) && !out.has(q.p.id)))) hit = {p:q.p, at, len:seq.length}; }
-    if (!hit) {       // a last name alone is enough when only one player has it
-      const c = people.map(q => ({p:q.p, at:spot(n, q.last), len:q.last.length})).filter(q => q.at >= 0);
-      if (c.length === 1) hit = c[0];
-    }
+    if (hit) return hit;
+    const c = people.map(q => ({p:q.p, at:spot(n, q.last), len:q.last.length})).filter(q => q.at >= 0);
+    return c.length === 1 ? c[0] : null;
+  };
+}
+function readDrafted(text) {
+  const out = new Map(), bad = [], find = finder(); let no = 0;
+  for (const raw of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || line.startsWith("//") || /^https?:/i.test(line)) continue;
+    const w = words(line), hit = find(w.map(plain), out);
     const lead = /^#?\d+\b/.test(line) && !(hit && hit.at === 0); no = lead ? +w[0] : no + 1;
     if (!hit || out.has(hit.p.id)) { bad.push(line + (hit ? " (already drafted)" : "")); continue; }
     out.set(hit.p.id, {no, team:w.filter((_, i) => (i || !lead) && (i < hit.at || i >= hit.at + hit.len)).join(" ")});
   }
   return {out, bad};
 }
-const tag = p => { const d = drafted.get(p.id); return d ? `#${d.no}${d.team ? " " + d.team : ""}` : ""; };
+/* The sheet needs a Team heading and a Player ISS (rank) or Player Name heading. A row counts as a pick once the team and
+   either of those are filled in. The rank decides who it is; the name is used when there's no rank, and to spot mistakes. */
+const HEADS = {iss:["player iss", "iss", "iss rank", "player rank"],
+  player:["player", "name", "player name", "drafted player", "player drafted", "selection", "player selected"],
+  team:["team", "drafted by", "picked by", "selected by", "drafting team", "club", "current owner", "owner", "gm"], no:["overall", "overall pick", "pick overall", "overall #", "ovr", "pick", "pick #", "pick no", "pick no.", "pick number", "#", "no", "no."]};
+function readSheet(text) {
+  const rows = cells(text.replace(/^\uFEFF/, ""), ","), low = rows.slice(0, 15).map(r => r.map(c => c.trim().toLowerCase().replace(/\s+/g, " ")));
+  const col = (r, names) => { for (const n of names) if (r.includes(n)) return r.indexOf(n); return -1; };
+  const at = low.findIndex(r => (col(r, HEADS.player) >= 0 || col(r, HEADS.iss) >= 0) && col(r, HEADS.team) >= 0);
+  if (at < 0) throw Error("it needs a Team heading and a Player ISS or Player Name heading");
+  let [pc, tc, nc, rc] = ["player", "team", "no", "iss"].map(k => col(low[at], HEADS[k]));
+  // pick rows only: no blank teams, no headings repeated for a later round
+  const body = rows.slice(at + 1).filter(r => (r[tc] ?? "").trim() && !HEADS.team.includes(r[tc].trim().toLowerCase()));
+  if (nc < 0) nc = low[at].findIndex((h, i) => i < tc && !/rank|iss|age|round/.test(h) && body.length && body.every(r => /^\d+[.)]?$/.test((r[i] ?? "").trim())));      // a numbered column before the team, whatever its heading
+  const nums = body.map(r => +((nc >= 0 ? r[nc] ?? "" : "").match(/\d+/)?.[0] ?? 0)), some = nums.filter(Boolean);
+  const own = some.length > 0 && new Set(some).size === some.length;      // pick numbers that restart each round don't say the overall pick
+  const out = new Map(), bad = [], odd = [], find = finder();
+  body.forEach((r, i) => {
+    const team = r[tc].trim().replace(/\s+/g, " "), said = (r[pc] ?? "").trim(), name = /^#(N\/A|REF!|VALUE!|NAME\?|ERROR!)/i.test(said) ? "" : said;
+    const rank = +((r[rc] ?? "").trim().match(/^\d+$/)?.[0] ?? 0); if (!name && !rank) return;
+    const ranked = rank ? P.find(p => p.rank === rank) : null, named = name ? find(words(name).map(plain), out)?.p : null, p = ranked || named;
+    if (!p || out.has(p.id)) return bad.push(`${team} ${[rank ? `rank ${rank}` : "", name].filter(Boolean).join(", ")}${p ? " (already drafted)" : ""}`);
+    if (ranked && named && ranked !== named) odd.push(`${team} has rank ${rank}, which is ${p.name}, but the name ${name}`);
+    out.set(p.id, {no: own ? nums[i] || "?" : some.length ? i + 1 : "?", team});
+  });
+  return {out, bad, odd};
+}
+function sheetLink(text) {
+  const u = text.match(/https:\/\/docs\.google\.com\/spreadsheets\/\S+/)?.[0]; if (!u) return null;
+  const m = u.match(/\/spreadsheets\/d\/e\/([\w-]+)\/pub/), gid = u.match(/[?&#]gid=(\d+)/)?.[1];
+  return m ? `https://docs.google.com/spreadsheets/d/e/${m[1]}/pub?${gid ? `gid=${gid}&single=true&` : ""}output=csv` : "";
+}
+const tag = p => { const d = drafted.get(p.id); return d ? `${d.no === "?" ? "" : "#" + d.no}${d.team ? " " + d.team : ""}` : ""; };
 async function getDrafted() {
   try {
     const r = await fetch("drafted.txt?t=" + Math.floor(Date.now() / 60000), {cache:"no-store"});
     if (!r.ok && r.status !== 404) return;
-    const t = r.ok ? await r.text() : ""; if (t === draftText) return;
-    draftText = t; const {out, bad} = readDrafted(t); drafted = out;
-    $("#warn").hidden = !bad.length; $("#warn").textContent = bad.length ? `Not matched to a player in drafted.txt: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? `; and ${bad.length - 5} more` : ""}` : "";
+    const typed = r.ok ? await r.text() : "", link = sheetLink(typed); let note = "";
+    if (link === "") note = "The Google Sheets link in drafted.txt isn't the one from Publish to web.";
+    if (link) try {
+      const q = await fetch(link, {cache:"no-store", credentials:"omit", signal:AbortSignal.timeout(15000)}); if (!q.ok) throw Error("Google answered " + q.status);
+      const got = await q.text(); if (/^\s*</.test(got)) throw Error("it isn't published as CSV");
+      readSheet(got); sheetText = got;
+    } catch (e) { note = `The Google Sheet couldn't be read (${/heading|Google answered|published/.test(e.message) ? e.message : "no answer from Google"}).${sheetText ? " Showing the last picks that loaded." : ""}`; }
+    if (!link) sheetText = "";
+    const t = JSON.stringify([typed, sheetText, note]); if (t === draftText) return;
+    draftText = t;
+    const a = sheetText ? readSheet(sheetText) : {out:new Map(), bad:[], odd:[]}, b = readDrafted(typed), bad = [...a.bad, ...b.bad];
+    drafted = new Map([...b.out, ...a.out]);      // the sheet wins where both list a player
+    const warn = [note, bad.length ? `Picks not matched to a player: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? `; and ${bad.length - 5} more` : ""}.` : "", a.odd.length ? `Rank and name disagree, so the rank was used: ${a.odd.slice(0, 5).join("; ")}.` : ""].filter(Boolean).join(" ");
+    $("#warn").hidden = !warn; $("#warn").textContent = warn;
     draw(); if ($("#card").open) card(open); if ($("#versus").open) compare();
   } catch {}      // offline for a moment: the next check tries again
 }
@@ -257,6 +305,7 @@ $("#pos").onchange = e => { f.pos = e.target.value; keep.set("filter", f); $("#p
 let tt;
 const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTimeout(() => $("#toast").textContent = "", 4000); };
 /* ---------- one player ---------- */
+const shade = x => +x <= 6 ? "low" : +x <= 11 ? "mid" : +x >= 17 ? "top" : "";
 const heading = c => /^check$/i.test(c.key) ? "Scanner note" : /^general impressions$/i.test(c.key) ? "Full Report" : c.key;
 let walk = [];
 function card(id, among) {
@@ -267,7 +316,7 @@ function card(id, among) {
   if (cols.filter(c => c.num && FULL[c.key]).length > 5) for (const [n, ks] of GROUPS) {
     const l = ks.map(k => have.find(c => c.num && c.key === k)).filter(Boolean).sort((a, b) => full(a).localeCompare(full(b)));
     l.forEach(c => used.add(c));
-    if (l.length) sheet.push(`<div><h3>${n}</h3>${l.map(c => `<div><span>${full(c)}</span><b class="${+v(c) <= 6 ? "low" : +v(c) <= 11 ? "mid" : ""}">${esc(v(c))}</b></div>`).join("")}</div>`);
+    if (l.length) sheet.push(`<div><h3>${n}</h3>${l.map(c => `<div><span>${full(c)}</span><b class="${shade(v(c))}">${esc(v(c))}</b></div>`).join("")}</div>`);
   }
   const rest = have.filter(c => !used.has(c)), short = rest.filter(c => c.num || !(c.long || roleCol)), long = rest.filter(c => !short.includes(c));
   $("#cbody").innerHTML = `<div><h2 id="cname">${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
@@ -299,7 +348,7 @@ $("#pair").onclick = e => { const b = e.target.closest("button"); if (!b) return
 const last = p => p.name.includes(",") ? p.name.split(",")[0] : p.name.split(" ").at(-1);
 function compare(top) {
   const two = pair.map(i => P[i]), v = (p, c) => p.data[c.key] ?? "", wins = [0, 0], used = new Set();
-  const box = x => x === "" ? `<i>–</i>` : `<b class="${+x <= 6 ? "low" : +x <= 11 ? "mid" : ""}">${esc(x)}</b>`;
+  const box = x => x === "" ? `<i>–</i>` : `<b class="${shade(x)}">${esc(x)}</b>`;
   const parts = GROUPS.map(([n, ks]) => {
     const l = ks.map(k => cols.find(c => c.num && c.key === k)).filter(c => c && two.some(p => v(p, c) !== "")).sort((a, b) => full(a).localeCompare(full(b)));
     return l.length ? `<div><h3><span>${esc(last(two[0]))}</span><span>${n}</span><span>${esc(last(two[1]))}</span></h3>${l.map(c => {
