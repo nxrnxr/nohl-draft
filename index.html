@@ -99,6 +99,7 @@ const keep = {get(k, d) { try { return JSON.parse(localStorage.getItem("ehmlist.
 let drafted = new Map(), draftText = null, sheetText = "", className = "";
 let P = [], cols = [], posCol, roleCol, shown = [], open = null;
 let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
+f.all ??= true;      // drafted players are shown until someone unticks the box
 let pair = [];      // ids of the players being compared
 
 /* ---------- attributes, in the game's order ---------- */
