@@ -310,16 +310,17 @@ const toast = t => { $("#toast").textContent = t; clearTimeout(tt); tt = setTime
 function report(p, list) {
   const [proj] = roleOf(p), isProj = h => /^player projection$/i.test(h), out = list.filter(c => p.data[c.key]).map(c => [heading(c), p.data[c.key]]);
   if (proj && !out.some(([h]) => isProj(h))) out.push(["Player Projection", ""]);
+  out.sort((a, b) => (a[0] === "Full Report") - (b[0] === "Full Report"));      // the long text goes last
   return out.map(([h, t]) => [h, `${proj && isProj(h) ? `<p>${esc(proj)}</p>` : ""}${t ? `<p class="report">${esc(t)}</p>` : ""}`]);
 }
 const shade = x => +x <= 6 ? "low" : +x <= 11 ? "mid" : +x >= 17 ? "top" : "";
-const heading = c => /^check$/i.test(c.key) ? "Scanner note" : /^general impressions$/i.test(c.key) ? "Full Report" : c.key;
+const heading = c => /^general impressions$/i.test(c.key) ? "Full Report" : c.key;
 let walk = [];
 function card(id, among) {
   if (among || !$("#card").open) walk = (among || shown).map(p => p.id);
   open = id;
   const p = P[id], v = c => p.data[c.key], at = walk.indexOf(id), role = roleOf(p)[1];
-  const have = cols.filter(c => v(c) && c.key !== posCol && c.key !== roleCol && !/^scout$/i.test(c.key)), used = new Set(), sheet = [];
+  const have = cols.filter(c => v(c) && c.key !== posCol && c.key !== roleCol && !quiet(c)), used = new Set(), sheet = [];
   if (cols.filter(c => c.num && FULL[c.key]).length > 5) for (const [n, ks] of GROUPS) {
     const l = ks.map(k => have.find(c => c.num && c.key === k)).filter(Boolean).sort((a, b) => full(a).localeCompare(full(b)));
     l.forEach(c => used.add(c));
@@ -363,7 +364,7 @@ function compare(top) {
       if (d) wins[d > 0 ? 0 : 1]++;
       return `<div>${box(x)}<em>${d > 0 ? "+" + d : ""}</em><span>${esc(full(c))}</span><em>${d < 0 ? "+" + -d : ""}</em>${box(y)}</div>`; }).join("")}</div>` : "";
   }).join("");
-  const everyone = [...P].sort((a, b) => a.rank - b.rank), other = cols.filter(c => !used.has(c) && c.key !== posCol && c.key !== roleCol && !/^scout$/i.test(c.key));
+  const everyone = [...P].sort((a, b) => a.rank - b.rank), other = cols.filter(c => !used.has(c) && c.key !== posCol && c.key !== roleCol && !quiet(c));
   $("#vbody").innerHTML = `<h2 id="vname">Compare players</h2>
     <div class="two">${two.map((p, i) => { const role = roleOf(p)[1]; return `<div><select id="v${i}" aria-label="Player ${i + 1}">${everyone.map(q => `<option value="${q.id}"${q === p ? " selected" : ""}>${esc(q.name)}${posOf(q) ? ` (${esc(posOf(q))})` : ""}, rank ${esc(q.rank)}</option>`).join("")}</select>
       <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}</div>`; }).join("")}</div>
