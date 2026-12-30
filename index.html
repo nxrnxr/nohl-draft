@@ -53,6 +53,12 @@ th.gs,td.gs{border-left:2px solid var(--rule)}
 td.alt,.names th.alt{background:var(--stripe)}
 th.alt button{background:none}
 td.at,th.at button,.groups th.gs{text-align:center}
+/* compact list, so more columns fit */
+#pool table{font-size:13px}#pool td{padding:1px 6px}#pool th button,#pool .act{padding:0 6px}#pool th button{min-height:32px}#pool .groups th{padding:4px 6px 0}
+#pool .at,#pool th.at button{padding-left:3px;padding-right:3px}#pool th.at{padding:0}
+#pool td.dr{max-width:165px;overflow:hidden;text-overflow:ellipsis}#pool .names th:first-child,#pool td:first-child{padding-left:14px}
+#pool button.link{min-height:28px}#pool button.small{min-height:26px;padding:0 7px;font-size:12px}#pool .mark{font-size:11px;padding:0 4px}
+@media(pointer:coarse){#pool button.link,#pool button.small{min-height:36px}}
 tbody tr:hover td,.pool tbody tr:hover td:nth-child(2),.stick tbody tr:hover td:nth-child(2){background:var(--row)}
 .stick .names th:nth-child(2),.stick td:nth-child(2){position:sticky;left:0;background:var(--bg)}
 .names th:nth-child(1),td:nth-child(1){padding-left:max(20px,2vw)}
@@ -103,6 +109,22 @@ b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{back
 .versus em{font-style:normal;font-weight:700}.versus i{font-style:normal;color:var(--soft)}
 textarea{width:100%;border:1px solid var(--rule);border-radius:5px;background:var(--bg);padding:10px;font:14px/1.45 ui-monospace,Consolas,monospace}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:5px;max-width:90vw;z-index:9}#toast:empty{display:none}
+</style>
+<style>
+/* compact sizes for the whole page, matching the list */
+body{font-size:14px;line-height:1.45}h1{font-size:22px}h2{font-size:19px}h3{font-size:15px}
+button,select,input{min-height:32px;padding:0 11px}
+header{padding-top:10px;gap:6px 24px}header>div{padding-bottom:8px}
+.tools{padding-top:7px;padding-bottom:7px;gap:8px}#q{flex-basis:220px}.check{min-height:32px;gap:6px}.check input{width:15px;height:15px}#warn{font-size:13px;padding-bottom:7px}
+button.small{min-height:26px;padding:0 8px;font-size:12px}button.link{min-height:26px}
+#mine{padding-top:14px}ol{max-width:640px;margin-top:10px}li{padding:3px 0}li .no{width:24px}.note{font-size:13px}.row{margin-top:10px;gap:8px}
+dialog{width:min(840px,calc(100vw - 20px))}.in{padding:16px 18px}.in>*+*{margin-top:12px}.foot{padding:9px 18px}
+.sheet{gap:14px 24px}.sheet div div,.attrs div{font-size:13px;padding-left:6px}.sheet b{width:34px;padding:1px 0}
+.two{gap:10px 24px}.two h3{margin-top:10px}.versus{gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.versus div div{font-size:13px;grid-template-columns:34px 28px 1fr 28px 34px}.versus b{padding:1px 0}
+.spot{font-size:13px;min-height:28px;margin-top:4px}#cspot:empty{display:none}.mark{font-size:11px}textarea{font-size:13px;padding:8px}#toast{padding:8px 14px}
+/* fingers need bigger targets, and phones zoom in on text boxes under 16px */
+@media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}input,select,textarea,#note{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
+@media(max-width:600px){header>div{padding-bottom:2px}h1{font-size:20px}.foot{gap:6px}.foot .gap{display:none}.foot button{padding:0 9px}}
 </style>
 <dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><div class="lst"><button id="clist"></button><div class="soft spot" id="cspot"></div></div><button id="cadd">Compare</button><button id="cx">Close</button></div></dialog>
 <dialog id="versus" aria-labelledby="vname"><div class="in" id="vbody"></div><div class="foot"><span class="gap"></span><button id="vx">Close</button></div></dialog>
@@ -328,7 +350,7 @@ function drawPool() {
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
   box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
     <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? th("#drafted", "Drafted") : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
-    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
+    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td class="dr" title="${esc(tag(p))}">${esc(tag(p))}</td>` : ""}` +
       show.map(c => `<td class="${c.num ? "n" : ""}${isAt.has(c.key) ? " at" : ""}${starts.has(c.key) ? " gs" : ""}${alt.has(c.key) ? " alt" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
   box.scrollLeft = x; box.scrollTop = y;
