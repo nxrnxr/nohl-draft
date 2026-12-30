@@ -89,6 +89,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080
 b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{background:#14871c!important}
 .attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
 .report{white-space:pre-wrap;max-width:70ch}
+.mark{font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:4px;padding:1px 5px;color:var(--soft)}.note{display:block;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}#note{font:inherit;margin-top:6px;display:block}
 .spot{font-size:14px;min-height:34px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.lst{display:grid;justify-items:center;gap:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}.two select{width:100%;font-weight:600;padding:0 8px;margin-bottom:6px}.two h3{margin-top:14px}
 .versus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 28px;align-items:start}
@@ -118,6 +119,7 @@ let P = [], cols = [], posCol, roleCol, shown = [], open = null, view = "players
 let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
 f.all ??= true;      // drafted players are shown until someone unticks the box
 let mine = keep.get("mine", []);      // names, so a list survives an update to the player file
+let notes = keep.get("notes", {});      // name -> what this visitor wrote
 let pair = [];      // ids of the players being compared
 
 /* ---------- attributes, in the game's order ---------- */
@@ -311,9 +313,9 @@ function drawPool() {
   for (let i = groups.length; i--;) if (!groups[i][1].length) groups.splice(i, 1);
   const attrs = groups.flatMap(g => g[1]), starts = new Set(groups.map(g => g[1][0].key)), show = [...all.filter(c => !attrs.includes(c)), ...attrs];
   if (roleCol) show.splice(show.findIndex(c => c.key === posCol) + 1, 0, {key:"#role"});
-  if (!/^#(rank|name)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
-  const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
-  const num = sort.key === "#rank" || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), extra = f.all && drafted.size, have = new Set(mine);
+  if (!/^#(rank|name|drafted)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
+  const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#drafted" ? (d => d ? d.no === "?" ? 1e6 : d.no : "")(drafted.get(p.id)) : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
+  const num = /^#(rank|drafted)$/.test(sort.key) || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), extra = f.all && drafted.size, have = new Set(mine);
   shown = P.filter(p => (f.all || !drafted.has(p.id)) && (!q || p.name.toLowerCase().includes(q)) && inPos(p, f.pos)).sort((a, b) => {
     const x = val(a, sort.key), y = val(b, sort.key);
     return x === "" || y === "" ? (x === "") - (y === "") || a.rank - b.rank : (num ? x - y : String(x).localeCompare(String(y))) * sort.dir || a.rank - b.rank;
@@ -322,8 +324,8 @@ function drawPool() {
   const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${starts.has(k) ? " gs" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
   box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
-    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? `<th class="act">Drafted</th>` : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
-    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button></td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
+    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? th("#drafted", "Drafted") : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
+    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
       show.map(c => `<td class="${c.num ? "n" : ""}${starts.has(c.key) ? " gs" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
   box.scrollLeft = x; box.scrollTop = y;
@@ -353,7 +355,7 @@ function drawMine() {
   const L = picked(), away = mine.length - L.length;
   $("#mine").innerHTML = `<h2>My list</h2><p class="soft" style="margin-top:6px">Saved in this browser only. Copying gives the rank numbers in this order, without anyone already drafted.${away ? ` ${away} name${away === 1 ? " on it isn't" : "s on it aren't"} in this draft class.` : ""}</p>` + (L.length ? `
     <div class="row"><button class="main" data-copy>Copy rank numbers</button><button data-paste>Paste a list</button><button data-clear>Clear list</button></div>
-    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span></span>
+    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span>${notes[p.name] ? `<span class="note">${esc(notes[p.name])}</span>` : ""}</span>
       ${[["Top", 0, i], ["↑", i - 1, i, "up"], ["↓", i + 1, i < L.length - 1, "down"]].map(([t, to, on, w]) => `<button class="small" data-from="${i}" data-to="${to}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w || "to top"}">${t}</button>`).join("")}<button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button><button class="small" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join("")}</ol>`
     : `<p style="margin-top:18px">Your list is empty. Press Add next to a player to start it, or paste a list you copied before.</p><div class="row"><button class="main" data-paste>Paste a list</button></div>`);
 }
@@ -394,16 +396,20 @@ $("#padd").onclick = () => pasteList(false); $("#preplace").onclick = () => past
 
 /* ---------- one player ---------- */
 // the written parts of a scout report; the projected level leads the Player Projection part
+// in a combined report every line ends in the number of scouts who said it, and the highest is how many scouts there were
+const scouts = t => { const l = t.split(" ... ").map(x => +(x.match(/\((\d+)\)[\s.]*$/)?.[1] ?? 0)); return l.length > 1 && l.every(Boolean) ? Math.max(...l) : 0; };
 function report(p, list) {
   const [proj] = roleOf(p), isProj = h => /^player projection$/i.test(h), out = list.filter(c => p.data[c.key]).map(c => [heading(c), p.data[c.key]]);
   if (proj && !out.some(([h]) => isProj(h))) out.push(["Player Projection", ""]);
   out.sort((a, b) => (a[0] === "Full Report") - (b[0] === "Full Report"));      // the long text goes last
-  return out.map(([h, t]) => [h, `${proj && isProj(h) ? `<p>${esc(proj)}</p>` : ""}${t ? `<p class="report">${esc(t)}</p>` : ""}`]);
+  return out.map(([h, t]) => [h, `${proj && isProj(h) ? `<p>${esc(proj)}</p>` : ""}${h === "Full Report" && scouts(t) ? `<p class="soft">From ${scouts(t)} scouts. The number after each line is how many of them said it.</p>` : ""}${t ? `<p class="report">${esc(t)}</p>` : ""}`]);
 }
 const shade = x => +x <= 6 ? "low" : +x <= 11 ? "mid" : +x >= 17 ? "top" : "";
 const heading = c => /^general impressions$/i.test(c.key) ? "Full Report" : c.key;
 let walk = [];
 function card(id, among) {
+  // a refresh of the same player keeps the scroll position and the cursor in the note
+  const same = $("#card").open && open === id, y = same ? $("#cbody").scrollTop : 0, at0 = same && document.activeElement?.id === "note" ? [$("#note").selectionStart, $("#note").selectionEnd] : null;
   if (among || !$("#card").open) walk = (among || shown).map(p => p.id);
   open = id;
   const p = P[id], v = c => p.data[c.key], at = walk.indexOf(id), role = roleOf(p)[1];
@@ -417,18 +423,26 @@ function card(id, among) {
   $("#cbody").innerHTML = `<div><h2 id="cname">${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
     ${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
     ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
-    ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}`;
+    ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}
+    <div><h3><label for="note">My note</label></h3><textarea id="note" rows="3" placeholder="Only you can see this. It's saved in this browser as you type.">${esc(notes[p.name] ?? "")}</textarea></div>`;
   $("#prev").disabled = at < 1; $("#next").disabled = at < 0 || at >= walk.length - 1;
   $("#cspot").innerHTML = spotOf(p);
   $("#clist").hidden = drafted.has(p.id) && !mine.includes(p.name);
   $("#clist").textContent = mine.includes(p.name) ? "Remove from my list" : "Add to my list";
   if (!$("#card").open) $("#card").showModal();
-  $("#cbody").scrollTop = 0;
+  if (at0) { $("#note").focus({preventScroll:true}); $("#note").setSelectionRange(...at0); }
+  $("#cbody").scrollTop = y;
 }
+$("#cbody").oninput = e => {
+  if (e.target.id !== "note") return;
+  const n = P[open].name; if (e.target.value.trim()) notes[n] = e.target.value; else delete notes[n];
+  if (!keep.set("notes", notes)) toast("This browser won't save your notes, so copy this one before you leave.");
+};
+$("#card").onclose = () => draw();
 const step = n => { const id = walk[walk.indexOf(open) + n]; if (id !== undefined) card(id); };
 $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1); $("#cx").onclick = () => $("#card").close();
-$("#card").onkeydown = e => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); };
-$("#cspot").onclick = e => { const b = e.target.closest("[data-shift]"); if (!b) return; const n = +b.dataset.shift, y = $("#cbody").scrollTop; shift(P[open], n); card(open); $("#cbody").scrollTop = y; refocus($("#cspot"), n); };
+$("#card").onkeydown = e => { if (e.target.id === "note") return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); };
+$("#cspot").onclick = e => { const b = e.target.closest("[data-shift]"); if (!b) return; const n = +b.dataset.shift; shift(P[open], n); card(open); refocus($("#cspot"), n); };
 $("#clist").onclick = () => { toggle(P[open]); card(open); };
 $("#cadd").onclick = () => { $("#card").close(); if (!pair.includes(open)) choose(open); else if (pair[1] !== undefined) compare(); else toast(`Now choose a player to compare with ${P[open].name}.`); };
 
@@ -462,7 +476,7 @@ function compare(top) {
       <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}${mine.includes(p.name) || !drafted.has(p.id) ? `<button class="small" id="l${i}" style="margin-top:8px">${mine.includes(p.name) ? "Remove from my list" : "Add to my list"}</button><div class="soft spot" id="s${i}">${spotOf(p)}</div>` : ""}</div>`; }).join("")}</div>
     ${isG(two[0]) !== isG(two[1]) ? `<p class="soft">Goalies and skaters have different technical attributes. A dash means it doesn't apply.</p>` : ""}
     <div class="versus">${parts}</div>
-    <div class="two">${two.map(p => `<div>${report(p, other).map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>`;
+    <div class="two">${two.map(p => `<div>${[...(notes[p.name] ? [["My note", `<p class="report">${esc(notes[p.name])}</p>`]] : []), ...report(p, other)].map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>`;
   for (const i of [0, 1]) $("#v" + i).onchange = e => {
     const id = +e.target.value; if (pair[1 - i] === id) pair.reverse(); else pair[i] = id;      // picking the other player swaps the sides
     draw(); compare(); $("#v" + i).focus();
