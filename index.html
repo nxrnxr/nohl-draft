@@ -117,7 +117,8 @@ button,select,input{min-height:32px;padding:0 11px}
 header{padding-top:10px;gap:6px 24px}header>div{padding-bottom:8px}
 .tools{padding-top:7px;padding-bottom:7px;gap:8px}#q{flex-basis:220px}.check{min-height:32px;gap:6px}.check input{width:15px;height:15px}#warn{font-size:13px;padding-bottom:7px}
 button.small{min-height:26px;padding:0 8px;font-size:12px}button.link{min-height:26px}
-#mine{padding-top:14px}ol{max-width:640px;margin-top:10px}li{padding:3px 0}li .no{width:24px}.note{font-size:13px}.row{margin-top:10px;gap:8px}
+#mine{padding-top:14px}ol{max-width:720px;margin-top:10px}li .note{flex:1 0 100%}@media(min-width:950px){ol:has(.note){max-width:1300px}li .who{flex:0 0 306px}li .note{flex:1 1 0;padding-left:8px}}.stars{display:inline-flex}.stars button{border:0;background:none!important;padding:0;width:21px;min-height:26px;font-size:18px;line-height:1;color:light-dark(#b9c1cf,#4a586b)}.stars .on{color:light-dark(#c98a00,#f5b93a)}
+@media(hover:hover){.stars:hover button{color:light-dark(#c98a00,#f5b93a)}.stars button:hover~button{color:light-dark(#b9c1cf,#4a586b)}}li{padding:3px 0}li .no{width:24px}.note{font-size:13px}.row{margin-top:10px;gap:8px}
 dialog{width:min(840px,calc(100vw - 20px))}.in{padding:16px 18px}.in>*+*{margin-top:12px}.foot{padding:9px 18px}
 .sheet{gap:14px 24px}.sheet div div,.attrs div{font-size:13px;padding-left:6px}.sheet b{width:34px;padding:1px 0}
 .two{gap:10px 24px}.two h3{margin-top:10px}.versus{gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.versus div div{font-size:13px;grid-template-columns:34px 28px 1fr 28px 34px}.versus b{padding:1px 0}
@@ -125,8 +126,8 @@ dialog{width:min(840px,calc(100vw - 20px))}.in{padding:16px 18px}.in>*+*{margin-
 /* the name stays put while the rest of the player page scrolls under it */
 .pin{position:sticky;top:-16px;z-index:1;background:var(--bg);margin:-16px -18px 0;padding:12px 18px 8px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}#cbody{scroll-padding-top:60px}.mark{font-size:11px}textarea,.mynote{font-size:13px;padding:8px}#toast{padding:8px 14px}
 /* fingers need bigger targets, and phones zoom in on text boxes under 16px */
-@media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}input,select,textarea,.mynote{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
-@media(max-width:600px){header>div{padding-bottom:2px}h1{font-size:20px}.foot{gap:6px}.foot .gap{display:none}.foot button{padding:0 9px}}
+@media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}.stars button{min-height:36px;width:30px;font-size:22px}input,select,textarea,.mynote{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
+@media(max-width:600px){header>div{padding-bottom:2px}h1{font-size:20px}.foot{gap:6px}.foot .gap{display:none}.foot button{padding:0 9px}.lst{order:1;width:100%}li .stars{flex-basis:100%}}
 </style>
 <dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><div class="lst"><button id="clist"></button><div class="soft spot" id="cspot"></div></div><button id="cadd">Compare</button><button id="cx">Close</button></div></dialog>
 <dialog id="versus" aria-labelledby="vname"><div class="in" id="vbody"></div><div class="foot"><span class="gap"></span><button id="vx">Close</button></div></dialog>
@@ -146,6 +147,7 @@ let P = [], cols = [], posCol, roleCol, shown = [], open = null, view = "players
 let f = keep.get("filter", {q:"", pos:""}), sort = keep.get("sort", {key:"#rank", dir:1});
 f.all ??= true;      // drafted players are shown until someone unticks the box
 let mine = keep.get("mine", []);      // names, so a list survives an update to the player file
+let stars = keep.get("stars", 0) || Object.fromEntries(Object.entries(keep.get("tiers", {})).map(([n, t]) => [n, 6 - t]));      // name -> 1 to 5, 5 the best (an earlier version saved tiers, 1 the best)
 let notes = keep.get("notes", {});      // name -> what this visitor wrote
 let pair = [];      // ids of the players being compared
 
@@ -314,9 +316,18 @@ async function getDrafted() {
 
 /* ---------- the list ---------- */
 const picked = () => mine.map(n => P.find(p => p.name === n)).filter(Boolean);
+const starsOf = p => /^[1-5]$/.test(stars[p.name]) ? +stars[p.name] : 0;
+const starPick = p => `<span class="stars" role="group" aria-label="Stars for ${esc(p.name)}">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" data-of="${p.id}" class="${n <= starsOf(p) ? "on" : ""}" aria-pressed="${n === starsOf(p)}" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`).join("")}</span>`;
+document.addEventListener("click", e => {      // clicking the rating a player already has clears it
+  const b = e.target.closest("[data-star]"); if (!b) return;
+  const p = P[b.dataset.of], n = +b.dataset.star;
+  if (starsOf(p) === n) delete stars[p.name]; else stars[p.name] = n;
+  for (const x of b.parentElement.children) { x.className = +x.dataset.star <= starsOf(p) ? "on" : ""; x.setAttribute("aria-pressed", +x.dataset.star === starsOf(p)); }
+  if (!keep.set("stars", stars)) toast("This browser won't save your stars.");
+});
 function spotOf(p) {      // "Ranked 5 on my list", with buttons to move the player from there
   const L = picked(), i = L.indexOf(p); if (i < 0) return "";
-  return `<span>Ranked ${i + 1} on my list</span>` + [[-1, "↑", "up", i], [1, "↓", "down", i < L.length - 1]].map(([n, t, w, on]) => `<button class="small" data-shift="${n}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w} my list">${t}</button>`).join("");
+  return `<span>Ranked ${i + 1} on my list</span>` + [[-1, "↑", "up", i], [1, "↓", "down", i < L.length - 1]].map(([n, t, w, on]) => `<button class="small" data-shift="${n}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w} my list">${t}</button>`).join("") + starPick(p);
 }
 function shift(p, n) {
   const a = picked().map(q => q.name), i = a.indexOf(p.name), to = i + n; if (i < 0 || to < 0 || to >= a.length) return;
@@ -394,9 +405,9 @@ function toggle(p) {
 function drawMine() {
   const L = picked(), away = mine.length - L.length;
   $("#mine").innerHTML = `<h2>My list</h2><p class="soft" style="margin-top:6px">Saved in this browser only. Copying gives the rank numbers in this order, without anyone already drafted.${away ? ` ${away} name${away === 1 ? " on it isn't" : "s on it aren't"} in this draft class.` : ""}</p>` + (L.length ? `
-    <div class="row"><button class="main" data-copy>Copy rank numbers</button><button data-paste>Paste a list</button><button data-clear>Clear list</button></div>
-    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span>${notes[p.name] ? `<span class="note">${esc(notes[p.name])}</span>` : ""}</span>
-      ${[["Top", 0, i], ["↑", i - 1, i, "up"], ["↓", i + 1, i < L.length - 1, "down"]].map(([t, to, on, w]) => `<button class="small" data-from="${i}" data-to="${to}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w || "to top"}">${t}</button>`).join("")}<button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button><button class="small" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join("")}</ol>`
+    <div class="row"><button class="main" data-copy>Copy list by players ISS rank number</button><button data-bystars>Sort by stars</button><button data-paste>Paste a list</button><button data-clear>Clear list</button></div>
+    <ol>${L.map((p, i) => `<li${drafted.has(p.id) ? ' class="gone"' : ""}><span class="no">${i + 1}</span><span class="who"><button class="link" data-show="${p.id}">${esc(p.name)}</button> <span class="soft">${esc(posOf(p))} ranked ${esc(p.rank)}${drafted.has(p.id) ? `, drafted ${esc(tag(p))}` : ""}</span></span>
+      ${starPick(p)}${[["Top", 0, i], ["↑", i - 1, i, "up"], ["↓", i + 1, i < L.length - 1, "down"]].map(([t, to, on, w]) => `<button class="small" data-from="${i}" data-to="${to}" ${on ? "" : "disabled"} aria-label="Move ${esc(p.name)} ${w || "to top"}">${t}</button>`).join("")}<button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button><button class="small" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button>${notes[p.name] ? `<span class="note">${esc(notes[p.name])}</span>` : ""}</li>`).join("")}</ol>`
     : `<p style="margin-top:18px">Your list is empty. Press Add next to a player to start it, or paste a list you copied before.</p><div class="row"><button class="main" data-paste>Paste a list</button></div>`);
 }
 $("#mine").onclick = async e => {
@@ -405,6 +416,10 @@ $("#mine").onclick = async e => {
   if (d.show) card(+d.show, L);
   else if ("paste" in d) { $("#old").value = $("#perr").textContent = ""; $("#preplace").hidden = !mine.length; $("#paste").showModal(); }
   else if (d.del) toggle(P[+d.del]);
+  else if ("bystars" in d) {      // players with the same number of stars keep their order
+    if (!L.some(starsOf)) return toast("Give at least one player stars first.");
+    const a = [...L].sort((x, y) => starsOf(y) - starsOf(x)).map(p => p.name); mine = [...a, ...mine.filter(n => !a.includes(n))]; save(); draw(); $("[data-bystars]").focus();
+  }
   else if (d.pair) choose(+d.pair);
   else if (d.to) { const a = L.map(p => p.name); a.splice(+d.to, 0, a.splice(+d.from, 1)[0]); mine = [...a, ...mine.filter(n => !a.includes(n))]; save(); draw(); }
   else if ("copy" in d) {
