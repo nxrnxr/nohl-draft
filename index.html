@@ -121,7 +121,9 @@ button.small{min-height:26px;padding:0 8px;font-size:12px}button.link{min-height
 dialog{width:min(840px,calc(100vw - 20px))}.in{padding:16px 18px}.in>*+*{margin-top:12px}.foot{padding:9px 18px}
 .sheet{gap:14px 24px}.sheet div div,.attrs div{font-size:13px;padding-left:6px}.sheet b{width:34px;padding:1px 0}
 .two{gap:10px 24px}.two h3{margin-top:10px}.versus{gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.versus div div{font-size:13px;grid-template-columns:34px 28px 1fr 28px 34px}.versus b{padding:1px 0}
-.spot{font-size:13px;min-height:28px;margin-top:4px}#cspot:empty{display:none}.mark{font-size:11px}textarea{font-size:13px;padding:8px}#toast{padding:8px 14px}
+.spot{font-size:13px;min-height:28px;margin-top:4px}#cspot:empty{display:none}#cname:focus{outline:none}
+/* the name stays put while the rest of the player page scrolls under it */
+.pin{position:sticky;top:-16px;z-index:1;background:var(--bg);margin:-16px -18px 0;padding:12px 18px 8px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}#cbody{scroll-padding-top:60px}.mark{font-size:11px}textarea{font-size:13px;padding:8px}#toast{padding:8px 14px}
 /* fingers need bigger targets, and phones zoom in on text boxes under 16px */
 @media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}input,select,textarea,#note{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
 @media(max-width:600px){header>div{padding-bottom:2px}h1{font-size:20px}.foot{gap:6px}.foot .gap{display:none}.foot button{padding:0 9px}}
@@ -445,7 +447,7 @@ function card(id, among) {
     if (l.length) sheet.push(`<div><h3>${n}</h3>${l.map(c => `<div><span>${full(c)}</span><b class="${shade(v(c))}">${esc(v(c))}</b></div>`).join("")}</div>`);
   }
   const rest = have.filter(c => !used.has(c)), short = rest.filter(c => c.num || !(c.long || roleCol)), long = rest.filter(c => !short.includes(c));
-  $("#cbody").innerHTML = `<div><h2 id="cname">${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
+  $("#cbody").innerHTML = `<div class="pin"><h2 id="cname" tabindex="-1" autofocus>${esc(p.name)}</h2><p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p></div>
     ${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
     ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
     ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}
@@ -455,6 +457,7 @@ function card(id, among) {
   $("#clist").hidden = drafted.has(p.id) && !mine.includes(p.name);
   $("#clist").textContent = mine.includes(p.name) ? "Remove from my list" : "Add to my list";
   if (!$("#card").open) $("#card").showModal();
+  if (same && document.activeElement === document.body) $("#cname").focus({preventScroll:true});      // keeps the arrow keys working after a refresh
   if (at0) { $("#note").focus({preventScroll:true}); $("#note").setSelectionRange(...at0); }
   $("#cbody").scrollTop = y;
 }
