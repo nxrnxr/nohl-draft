@@ -98,7 +98,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#080
 b.low{background:#6e171c!important}b.mid{background:#6e551c!important}b.top{background:#14871c!important}
 .attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}
 .report{white-space:pre-wrap;max-width:70ch}
-.mark{font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:4px;padding:1px 5px;color:var(--soft)}.note{display:block;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}#note{font:inherit;margin-top:6px;display:block}
+.mark{font-size:12px;font-weight:600;border:1px solid var(--rule);border-radius:4px;padding:1px 5px;color:var(--soft)}.note{display:block;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}.mynote{font:inherit;margin-top:6px;display:block}
 .spot{font-size:14px;min-height:34px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.lst{display:grid;justify-items:center;gap:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}.two select{width:100%;font-weight:600;padding:0 8px;margin-bottom:6px}.two h3{margin-top:14px}
 .versus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 28px;align-items:start}
@@ -123,9 +123,9 @@ dialog{width:min(840px,calc(100vw - 20px))}.in{padding:16px 18px}.in>*+*{margin-
 .two{gap:10px 24px}.two h3{margin-top:10px}.versus{gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.versus div div{font-size:13px;grid-template-columns:34px 28px 1fr 28px 34px}.versus b{padding:1px 0}
 .spot{font-size:13px;min-height:28px;margin-top:4px}#cspot:empty{display:none}#cname:focus{outline:none}
 /* the name stays put while the rest of the player page scrolls under it */
-.pin{position:sticky;top:-16px;z-index:1;background:var(--bg);margin:-16px -18px 0;padding:12px 18px 8px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}#cbody{scroll-padding-top:60px}.mark{font-size:11px}textarea{font-size:13px;padding:8px}#toast{padding:8px 14px}
+.pin{position:sticky;top:-16px;z-index:1;background:var(--bg);margin:-16px -18px 0;padding:12px 18px 8px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}#cbody{scroll-padding-top:60px}.mark{font-size:11px}textarea,.mynote{font-size:13px;padding:8px}#toast{padding:8px 14px}
 /* fingers need bigger targets, and phones zoom in on text boxes under 16px */
-@media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}input,select,textarea,#note{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
+@media(pointer:coarse){button,select,input{min-height:42px}button.small,button.link{min-height:36px}input,select,textarea,.mynote{font-size:16px}.check{min-height:42px}.check input{width:20px;height:20px;min-height:0}}
 @media(max-width:600px){header>div{padding-bottom:2px}h1{font-size:20px}.foot{gap:6px}.foot .gap{display:none}.foot button{padding:0 9px}}
 </style>
 <dialog id="card" aria-labelledby="cname"><div class="in" id="cbody"></div><div class="foot"><button id="prev">Previous</button><button id="next">Next</button><span class="gap"></span><div class="lst"><button id="clist"></button><div class="soft spot" id="cspot"></div></div><button id="cadd">Compare</button><button id="cx">Close</button></div></dialog>
@@ -451,7 +451,7 @@ function card(id, among) {
     ${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${sheet.length ? `<div class="sheet">${sheet.join("")}</div>` : ""}
     ${short.length ? `<div class="attrs">${short.map(c => `<div><span>${esc(full(c))}</span><strong>${esc(v(c))}</strong></div>`).join("")}</div>` : ""}
     ${report(p, long).map(([h, body]) => `<div><h3>${esc(h)}</h3>${body}</div>`).join("")}
-    <div><h3><label for="note">My note</label></h3><textarea id="note" rows="3" placeholder="Only you can see this. It's saved in this browser as you type.">${esc(notes[p.name] ?? "")}</textarea></div>`;
+    <div><h3><label for="note">My note</label></h3><textarea id="note" class="mynote" rows="3" placeholder="Only you can see this. It's saved in this browser as you type.">${esc(notes[p.name] ?? "")}</textarea></div>`;
   $("#prev").disabled = at < 1; $("#next").disabled = at < 0 || at >= walk.length - 1;
   $("#cspot").innerHTML = spotOf(p);
   $("#clist").hidden = drafted.has(p.id) && !mine.includes(p.name);
@@ -461,11 +461,11 @@ function card(id, among) {
   if (at0) { $("#note").focus({preventScroll:true}); $("#note").setSelectionRange(...at0); }
   $("#cbody").scrollTop = y;
 }
-$("#cbody").oninput = e => {
-  if (e.target.id !== "note") return;
-  const n = P[open].name; if (e.target.value.trim()) notes[n] = e.target.value; else delete notes[n];
+function saveNote(p, text) {
+  if (text.trim()) notes[p.name] = text; else delete notes[p.name];
   if (!keep.set("notes", notes)) toast("This browser won't save your notes, so copy this one before you leave.");
-};
+}
+$("#cbody").oninput = e => { if (e.target.id === "note") saveNote(P[open], e.target.value); };
 $("#card").onclose = () => draw();
 const step = n => { const id = walk[walk.indexOf(open) + n]; if (id !== undefined) card(id); };
 $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1); $("#cx").onclick = () => $("#card").close();
@@ -489,6 +489,7 @@ function drawPair() {
 $("#pair").onclick = e => { const b = e.target.closest("button"); if (!b) return; if ("open" in b.dataset) compare(true); else { pair = []; draw(); } };
 const last = p => p.name.includes(",") ? p.name.split(",")[0] : p.name.split(" ").at(-1);
 function compare(top) {
+  const box0 = document.activeElement, typing = !top && /^n[01]$/.test(box0?.id) ? [box0.id, box0.selectionStart, box0.selectionEnd] : null, y = $("#vbody").scrollTop;      // a refresh doesn't interrupt a note
   const two = pair.map(i => P[i]), v = (p, c) => p.data[c.key] ?? "", wins = [0, 0], used = new Set();
   const box = x => x === "" ? `<i>–</i>` : `<b class="${shade(x)}">${esc(x)}</b>`;
   const parts = GROUPS.map(([n, ks]) => {
@@ -504,7 +505,8 @@ function compare(top) {
       <p class="soft">${posOf(p) ? esc(posOf(p)) + ", ranked" : "Ranked"} ${esc(p.rank)}${drafted.has(p.id) ? `. Drafted ${esc(tag(p))}` : ""}</p>${role ? `<p>Role: <strong>${esc(role)}</strong></p>` : ""}${parts ? `<p>Higher in ${wins[i]} attribute${wins[i] === 1 ? "" : "s"}</p>` : ""}${mine.includes(p.name) || !drafted.has(p.id) ? `<button class="small" id="l${i}" style="margin-top:8px">${mine.includes(p.name) ? "Remove from my list" : "Add to my list"}</button><div class="soft spot" id="s${i}">${spotOf(p)}</div>` : ""}</div>`; }).join("")}</div>
     ${isG(two[0]) !== isG(two[1]) ? `<p class="soft">Goalies and skaters have different technical attributes. A dash means it doesn't apply.</p>` : ""}
     <div class="versus">${parts}</div>
-    <div class="two">${two.map(p => `<div>${[...(notes[p.name] ? [["My note", `<p class="report">${esc(notes[p.name])}</p>`]] : []), ...report(p, other)].map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>`;
+    <div class="two">${two.map(p => `<div>${report(p, other).map(([h, body], i) => `<h3>${i ? "" : esc(last(p)) + ": "}${esc(h)}</h3>${body}`).join("")}</div>`).join("")}</div>
+    <div class="two">${two.map((p, i) => `<div><h3><label for="n${i}">${esc(last(p))}: My note</label></h3><textarea id="n${i}" class="mynote" rows="3" placeholder="Only you can see this. It's saved in this browser as you type.">${esc(notes[p.name] ?? "")}</textarea></div>`).join("")}</div>`;
   for (const i of [0, 1]) $("#v" + i).onchange = e => {
     const id = +e.target.value; if (pair[1 - i] === id) pair.reverse(); else pair[i] = id;      // picking the other player swaps the sides
     draw(); compare(); $("#v" + i).focus();
@@ -512,8 +514,11 @@ function compare(top) {
   for (const i of [0, 1]) if ($("#l" + i)) $("#l" + i).onclick = () => { toggle(two[i]); compare(); $("#l" + i)?.focus(); };
   for (const i of [0, 1]) if ($("#s" + i)) $("#s" + i).onclick = e => { const b = e.target.closest("[data-shift]"); if (!b) return; const n = +b.dataset.shift; shift(two[i], n); compare(); refocus($("#s" + i), n); };
   if (!$("#versus").open) $("#versus").showModal();
-  if (top) $("#vbody").scrollTop = 0;
+  if (typing) { const t = $("#" + typing[0]); t.focus({preventScroll:true}); t.setSelectionRange(typing[1], typing[2]); }
+  $("#vbody").scrollTop = top ? 0 : y;
 }
+$("#vbody").oninput = e => { if (e.target.classList.contains("mynote")) saveNote(P[pair[+e.target.id[1]]], e.target.value); };
+$("#versus").onclose = () => draw();
 $("#vx").onclick = () => $("#versus").close();
 
 /* ---------- loading and starting ---------- */
