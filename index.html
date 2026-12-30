@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#141b2b,#e8edf4);--soft:light-dark(#566176,#9eabbd);
---rule:light-dark(#d6dbe5,#2b3543);--hover:light-dark(#eef1f8,#1b2430);--link:light-dark(#1c3f9e,#86b2ff);--navy:#1a2060;--red:#d3293a}
+--rule:light-dark(#d6dbe5,#2b3543);--hover:light-dark(#eef1f8,#1b2430);--stripe:light-dark(#eef1f8,#1a232f);--row:light-dark(#d9e1f3,#2a384d);--link:light-dark(#1c3f9e,#86b2ff);--navy:#1a2060;--red:#d3293a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -50,7 +50,10 @@ th button{border:0;border-radius:0;width:100%;min-height:38px;padding:0 9px;font
 .names th{border-bottom:2px solid var(--navy)}.names .act{padding:0 9px;font-weight:600}
 .groups th{padding:6px 9px 2px;border:0}.groups span{position:sticky;left:200px}
 th.gs,td.gs{border-left:2px solid var(--rule)}
-tbody tr:hover td{background:var(--hover)}
+td.alt,.names th.alt{background:var(--stripe)}
+th.alt button{background:none}
+td.at,th.at button,.groups th.gs{text-align:center}
+tbody tr:hover td,.pool tbody tr:hover td:nth-child(2),.stick tbody tr:hover td:nth-child(2){background:var(--row)}
 .stick .names th:nth-child(2),.stick td:nth-child(2){position:sticky;left:0;background:var(--bg)}
 .names th:nth-child(1),td:nth-child(1){padding-left:max(20px,2vw)}
 .gone td{color:var(--soft)}
@@ -311,7 +314,7 @@ function drawPool() {
   // with everyone listed, attributes only goalies have get a group of their own
   if (groups.length && !f.pos && P.some(p => !isG(p))) { const t = groups[0]; groups.splice(1, 0, ["Goalie", t[1].filter(c => !c.s)]); t[1] = t[1].filter(c => c.s); }
   for (let i = groups.length; i--;) if (!groups[i][1].length) groups.splice(i, 1);
-  const attrs = groups.flatMap(g => g[1]), starts = new Set(groups.map(g => g[1][0].key)), show = [...all.filter(c => !attrs.includes(c)), ...attrs];
+  const attrs = groups.flatMap(g => g[1]), starts = new Set(groups.map(g => g[1][0].key)), alt = new Set(attrs.filter((_, i) => i % 2).map(c => c.key)), isAt = new Set(attrs.map(c => c.key)), show = [...all.filter(c => !attrs.includes(c)), ...attrs];
   if (roleCol) show.splice(show.findIndex(c => c.key === posCol) + 1, 0, {key:"#role"});
   if (!/^#(rank|name|drafted)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
   const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#drafted" ? (d => d ? d.no === "?" ? 1e6 : d.no : "")(drafted.get(p.id)) : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
@@ -321,12 +324,12 @@ function drawPool() {
     return x === "" || y === "" ? (x === "") - (y === "") || a.rank - b.rank : (num ? x - y : String(x).localeCompare(String(y))) * sort.dir || a.rank - b.rank;
   });
   $("#cnt").textContent = `${shown.length} ${drafted.size && !f.all ? "available" : "shown"}`;
-  const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${starts.has(k) ? " gs" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
+  const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${isAt.has(k) ? " at" : ""}${starts.has(k) ? " gs" : ""}${alt.has(k) ? " alt" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
   box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
     <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? th("#drafted", "Drafted") : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
     shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td>${esc(tag(p))}</td>` : ""}` +
-      show.map(c => `<td class="${c.num ? "n" : ""}${starts.has(c.key) ? " gs" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
+      show.map(c => `<td class="${c.num ? "n" : ""}${isAt.has(c.key) ? " at" : ""}${starts.has(c.key) ? " gs" : ""}${alt.has(c.key) ? " alt" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
   box.scrollLeft = x; box.scrollTop = y;
 }
