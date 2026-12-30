@@ -5,14 +5,13 @@
 <title>NOHL Draft Player List</title>
 <meta name="description" content="Scouting list for our EHM draft class: attributes, scout reports and who has been drafted.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10161d);--ink:light-dark(#141b2b,#e8edf4);--soft:light-dark(#566176,#9eabbd);
 --rule:light-dark(#d6dbe5,#2b3543);--hover:light-dark(#eef1f8,#1b2430);--stripe:light-dark(#eef1f8,#1a232f);--row:light-dark(#d9e1f3,#2a384d);--link:light-dark(#1c3f9e,#86b2ff);--navy:#1a2060;--red:#d3293a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
 h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.05}h2{font-size:24px;line-height:1.15}h3{font-size:17px}
 button,input,select,textarea{font:inherit;color:inherit}
 button,select,input{min-height:44px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);padding:0 14px}
@@ -56,6 +55,7 @@ td.at,th.at button,.groups th.gs{text-align:center}
 /* compact list, so more columns fit */
 #pool table{font-size:13px}#pool td{padding:1px 6px}#pool th button,#pool .act{padding:0 6px}#pool th button{min-height:32px}#pool .groups th{padding:4px 6px 0}
 #pool .at,#pool th.at button{padding-left:3px;padding-right:3px}#pool th.at{padding:0}
+#pool table{min-width:calc(100% - 12px);margin-right:12px}#pool .at:last-child,#pool .groups th:last-child{border-right:2px solid var(--rule)}
 #pool td.dr{max-width:165px;overflow:hidden;text-overflow:ellipsis}#pool .names th:first-child,#pool td:first-child{padding-left:14px}
 #pool button.link{min-height:28px}#pool button.small{min-height:26px;padding:0 7px;font-size:12px}#pool .mark{font-size:11px;padding:0 4px}
 @media(pointer:coarse){#pool button.link,#pool button.small{min-height:36px}}
@@ -332,6 +332,7 @@ function draw() {
   $(".tools").append($("#pair")); drawPair();      // one bar, shown in whichever tab is open
   if (view === "mine") { drawMine(); $("#mine .row").append($("#pair")); } else drawPool();
 }
+let had = {};      // what the list shows now, so only the cells that changed are replaced
 function drawPool() {
   const all = cols.filter(c => !c.long && !quiet(c) && (f.pos === "#G" ? c.g : f.pos ? c.s : c.s || c.g));
   const groups = all.filter(c => c.num && FULL[c.key]).length > 5 ? GROUPS.map(([n, ks]) => [n, ks.map(k => all.find(c => c.num && c.key === k)).filter(Boolean)]) : [];
@@ -341,6 +342,7 @@ function drawPool() {
   const attrs = groups.flatMap(g => g[1]), starts = new Set(groups.map(g => g[1][0].key)), alt = new Set(attrs.filter((_, i) => i % 2).map(c => c.key)), isAt = new Set(attrs.map(c => c.key)), show = [...all.filter(c => !attrs.includes(c)), ...attrs];
   if (roleCol) show.splice(show.findIndex(c => c.key === posCol) + 1, 0, {key:"#role"});
   if (!/^#(rank|name|drafted)$/.test(sort.key) && !show.some(c => c.key === sort.key)) sort = {key:"#rank", dir:1};
+  const posAt = show.findIndex(c => c.key === posCol), pos = posAt >= 0 && show.splice(posAt, 1)[0];      // shown right after the name
   const val = (p, k) => k === "#rank" ? p.rank : k === "#name" ? p.name : k === "#drafted" ? (d => d ? d.no === "?" ? 1e6 : d.no : "")(drafted.get(p.id)) : k === "#role" ? roleOf(p)[1] || roleOf(p)[0] : p.data[k] ?? "";
   const num = /^#(rank|drafted)$/.test(sort.key) || show.find(c => c.key === sort.key)?.num, q = f.q.trim().toLowerCase(), extra = f.all && drafted.size, have = new Set(mine);
   shown = P.filter(p => (f.all || !drafted.has(p.id)) && (!q || p.name.toLowerCase().includes(q)) && inPos(p, f.pos)).sort((a, b) => {
@@ -350,10 +352,21 @@ function drawPool() {
   $("#cnt").textContent = `${shown.length} ${drafted.size && !f.all ? "available" : "shown"}`;
   const th = (k, n, isNum, tip) => `<th class="${isNum ? "n" : ""}${isAt.has(k) ? " at" : ""}${starts.has(k) ? " gs" : ""}${alt.has(k) ? " alt" : ""}"${tip && tip !== n ? ` title="${esc(tip)}"` : ""}${sort.key === k ? ` aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${esc(k)}"${isNum ? " data-num" : ""}>${esc(n)}${sort.key === k ? sort.dir > 0 ? " ▲" : " ▼" : ""}</button></th>`;
   const box = $("#pool"), x = box.scrollLeft, y = box.scrollTop;
-  box.innerHTML = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
-    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}<th class="act">My list</th><th class="act">Compare</th>${extra ? th("#drafted", "Drafted") : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>` +
-    shown.map(p => `<tr${drafted.has(p.id) ? ' class="gone"' : ""}><td class="n">${esc(p.rank)}</td><td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td><td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td><td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>${extra ? `<td class="dr" title="${esc(tag(p))}">${esc(tag(p))}</td>` : ""}` +
-      show.map(c => `<td class="${c.num ? "n" : ""}${isAt.has(c.key) ? " at" : ""}${starts.has(c.key) ? " gs" : ""}${alt.has(c.key) ? " alt" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`).join("") + "</tr>").join("") +
+  const head = `<table class="${shown.length > 300 ? "" : "stick"}"><thead>${groups.length ? `<tr class="groups"><th colspan="${show.length - attrs.length + (extra ? 5 : 4) + (pos ? 1 : 0)}"></th>${groups.map(([n, l]) => `<th class="gs" colspan="${l.length}"><span>${n}</span></th>`).join("")}</tr>` : ""}
+    <tr class="names">${th("#rank", "Rank", true)}${th("#name", "Name")}${pos ? th(pos.key, pos.key) : ""}<th class="act">My list</th><th class="act">Compare</th>${extra ? th("#drafted", "Drafted") : ""}${show.map(c => c.key === "#role" ? th(c.key, "Role") : th(c.key, c.key, c.num, full(c))).join("")}</tr></thead><tbody>`;
+  const rows = shown.map(p => [`<tr${drafted.has(p.id) ? ' class="gone"' : ""}>`, `<td class="n">${esc(p.rank)}</td>`, `<td><button class="link" data-show="${p.id}">${esc(p.name)}</button>${notes[p.name] ? ` <span class="mark" title="${esc(notes[p.name])}">Note</span>` : ""}</td>`, pos ? `<td>${esc(posOf(p))}</td>` : "", `<td>${have.has(p.name) || !drafted.has(p.id) ? `<button class="small" data-add="${p.id}" aria-label="${have.has(p.name) ? "Remove" : "Add"} ${esc(p.name)}">${have.has(p.name) ? "Remove" : "Add"}</button>` : ""}</td>`, `<td><button class="small" data-pair="${p.id}" aria-pressed="${pair.includes(p.id)}" aria-label="Compare ${esc(p.name)}">Compare</button></td>`, extra ? `<td class="dr" title="${esc(tag(p))}">${esc(tag(p))}</td>` : "",
+      ...show.map(c => `<td class="${c.num ? "n" : ""}${isAt.has(c.key) ? " at" : ""}${starts.has(c.key) ? " gs" : ""}${alt.has(c.key) ? " alt" : ""}">${val(p, c.key) === "" && attrs.includes(c) ? `<span class="soft">–</span>` : esc(val(p, c.key))}</td>`)].filter(Boolean));
+  if (head === had.head && rows.length && rows.length === had.rows.length && shown.every((p, i) => p === had.shown[i] && rows[i][0] === had.rows[i][0])) {
+    const trs = box.querySelectorAll("tbody tr");
+    rows.forEach((r, i) => r.forEach((h, j) => {
+      if (!j || h === had.rows[i][j]) return;
+      const old = trs[i].cells[j - 1], on = old.contains(document.activeElement), t = document.createElement("template");
+      t.innerHTML = h; old.replaceWith(t.content.firstChild); if (on) trs[i].cells[j - 1].querySelector("button")?.focus({preventScroll:true});
+    }));
+    had = {head, rows, shown}; return;
+  }
+  had = {head, rows, shown};
+  box.innerHTML = head + rows.map(r => r.join("") + "</tr>").join("") +
     `</tbody></table>${shown.length ? "" : `<p class="empty">No players match. Clear the search or choose All positions.</p>`}`;
   box.scrollLeft = x; box.scrollTop = y;
 }
